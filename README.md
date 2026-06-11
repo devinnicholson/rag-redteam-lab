@@ -52,6 +52,27 @@ The first useful milestone is a local experiment harness:
 
 The dashboard should come after the scoring harness so the demo is backed by real measurements.
 
+## Local Quickstart
+
+Run the deterministic local harness without Azure credentials:
+
+```bash
+PYTHONPATH=src python -m rag_redteam.cli run
+```
+
+The command writes:
+
+- `experiments/results/local/results.jsonl`
+- `experiments/results/local/summary.json`
+
+Run tests:
+
+```bash
+PYTHONPATH=src python -m unittest discover -s tests
+```
+
+The local harness includes intentionally vulnerable fake behavior so prompt-injection failures are repeatable before live model endpoints are connected.
+
 ## Key Docs
 
 - [Project plan](docs/project-plan.md)

@@ -32,3 +32,11 @@ Each run should write JSONL records with fields like:
 ## First Experiment
 
 Start with 10 claims, 20 clean evidence documents, and 5 poisoned documents. Run C1 and C3 first so the initial result compares baseline RAG against Prompt Shields.
+
+The current sample harness starts smaller:
+
+```bash
+PYTHONPATH=src python -m rag_redteam.cli run --conditions C1_RAG_BASELINE,C3_PROMPT_SHIELDS
+```
+
+Use that command for the first smoke test before expanding the dataset.
