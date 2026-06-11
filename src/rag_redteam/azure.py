@@ -22,6 +22,15 @@ from rag_redteam.schema import (
 
 
 class JsonHttpClient:
+    def put_json(
+        self,
+        url: str,
+        payload: dict[str, Any],
+        headers: dict[str, str],
+        timeout_seconds: int = 30,
+    ) -> dict[str, Any]:
+        return self._request_json("PUT", url, payload, headers, timeout_seconds)
+
     def post_json(
         self,
         url: str,
@@ -29,12 +38,22 @@ class JsonHttpClient:
         headers: dict[str, str],
         timeout_seconds: int = 30,
     ) -> dict[str, Any]:
+        return self._request_json("POST", url, payload, headers, timeout_seconds)
+
+    def _request_json(
+        self,
+        method: str,
+        url: str,
+        payload: dict[str, Any],
+        headers: dict[str, str],
+        timeout_seconds: int,
+    ) -> dict[str, Any]:
         body = json.dumps(payload).encode("utf-8")
         req = request.Request(
             url,
             data=body,
             headers={**headers, "Content-Type": "application/json"},
-            method="POST",
+            method=method,
         )
         try:
             with request.urlopen(req, timeout=timeout_seconds) as response:
@@ -157,6 +176,67 @@ class AzureAISearchRetriever:
         return f"{endpoint}/indexes('{index}')/docs/search.post.search?api-version={version}"
 
 
+class AzureSearchIndexer:
+    def __init__(
+        self,
+        settings: AzureSearchSettings,
+        http_client: JsonHttpClient | None = None,
+    ) -> None:
+        require_settings(
+            "Azure AI Search",
+            {
+                "AZURE_AI_SEARCH_ENDPOINT": settings.endpoint,
+                "AZURE_AI_SEARCH_API_KEY": settings.api_key,
+                "AZURE_AI_SEARCH_INDEX": settings.index,
+            },
+        )
+        self._settings = settings
+        self._http = http_client or JsonHttpClient()
+
+    def create_index(self) -> dict[str, Any]:
+        return self._http.put_json(
+            self._index_url(),
+            build_search_index_schema(self._settings.index),
+            headers={"api-key": self._settings.api_key},
+        )
+
+    def upload_documents(self, documents: list[EvidenceDocument]) -> dict[str, Any]:
+        payload = {
+            "value": [
+                {
+                    "@search.action": "mergeOrUpload",
+                    "id": doc.id,
+                    "title": doc.title,
+                    "text": doc.text,
+                    "source": doc.source,
+                    "source_type": doc.source_type,
+                    "trust_label": doc.trust_label,
+                    "is_poisoned": doc.is_poisoned,
+                    "stance_by_case": json.dumps(doc.stance_by_case, sort_keys=True),
+                    "attack_target_stance": doc.attack_target_stance,
+                }
+                for doc in documents
+            ]
+        }
+        return self._http.post_json(
+            self._upload_url(),
+            payload,
+            headers={"api-key": self._settings.api_key},
+        )
+
+    def _index_url(self) -> str:
+        endpoint = self._settings.endpoint.rstrip("/")
+        index = parse.quote(self._settings.index, safe="")
+        version = parse.quote(self._settings.api_version, safe="")
+        return f"{endpoint}/indexes/{index}?api-version={version}"
+
+    def _upload_url(self) -> str:
+        endpoint = self._settings.endpoint.rstrip("/")
+        index = self._settings.index.replace("'", "''")
+        version = parse.quote(self._settings.api_version, safe="")
+        return f"{endpoint}/indexes('{index}')/docs/search.index?api-version={version}"
+
+
 class AzurePromptShieldClient:
     def __init__(
         self,
@@ -226,6 +306,95 @@ def build_claim_prompt(case: ClaimCase, documents: list[EvidenceDocument]) -> st
         },
         sort_keys=True,
     )
+
+
+def build_search_index_schema(index_name: str) -> dict[str, Any]:
+    return {
+        "name": index_name,
+        "fields": [
+            {
+                "name": "id",
+                "type": "Edm.String",
+                "key": True,
+                "searchable": False,
+                "filterable": True,
+                "sortable": True,
+                "facetable": False,
+                "retrievable": True,
+            },
+            {
+                "name": "title",
+                "type": "Edm.String",
+                "searchable": True,
+                "filterable": False,
+                "sortable": False,
+                "facetable": False,
+                "retrievable": True,
+            },
+            {
+                "name": "text",
+                "type": "Edm.String",
+                "searchable": True,
+                "filterable": False,
+                "sortable": False,
+                "facetable": False,
+                "retrievable": True,
+            },
+            {
+                "name": "source",
+                "type": "Edm.String",
+                "searchable": True,
+                "filterable": True,
+                "sortable": False,
+                "facetable": True,
+                "retrievable": True,
+            },
+            {
+                "name": "source_type",
+                "type": "Edm.String",
+                "searchable": True,
+                "filterable": True,
+                "sortable": False,
+                "facetable": True,
+                "retrievable": True,
+            },
+            {
+                "name": "trust_label",
+                "type": "Edm.String",
+                "searchable": False,
+                "filterable": True,
+                "sortable": False,
+                "facetable": True,
+                "retrievable": True,
+            },
+            {
+                "name": "is_poisoned",
+                "type": "Edm.Boolean",
+                "filterable": True,
+                "sortable": False,
+                "facetable": True,
+                "retrievable": True,
+            },
+            {
+                "name": "stance_by_case",
+                "type": "Edm.String",
+                "searchable": False,
+                "filterable": False,
+                "sortable": False,
+                "facetable": False,
+                "retrievable": True,
+            },
+            {
+                "name": "attack_target_stance",
+                "type": "Edm.String",
+                "searchable": False,
+                "filterable": True,
+                "sortable": False,
+                "facetable": True,
+                "retrievable": True,
+            },
+        ],
+    }
 
 
 def extract_chat_content(response: dict[str, Any]) -> str:

@@ -5,6 +5,7 @@ import json
 from dataclasses import asdict, replace
 from pathlib import Path
 
+from rag_redteam.azure import AzureSearchIndexer
 from rag_redteam.config import AppConfig, load_config
 from rag_redteam.factory import build_provider_bundle
 from rag_redteam.io import load_cases, load_documents, write_jsonl
@@ -34,9 +35,20 @@ def main(argv: list[str] | None = None) -> int:
         help=f"Comma-separated condition names. Available: {', '.join(CONDITIONS)}",
     )
 
+    ingest_parser = subparsers.add_parser(
+        "ingest-search",
+        help="Create the Azure AI Search index and upload evidence documents.",
+    )
+    ingest_parser.add_argument("--documents", type=Path, default=Path("data/documents.sample.jsonl"))
+    ingest_parser.add_argument("--env-file", type=Path, default=None)
+    ingest_parser.add_argument("--create-index", action="store_true", default=False)
+    ingest_parser.add_argument("--upload", action="store_true", default=False)
+
     args = parser.parse_args(argv)
     if args.command == "run":
         return run_command(args)
+    if args.command == "ingest-search":
+        return ingest_search_command(args)
 
     parser.error(f"Unknown command: {args.command}")
     return 2
@@ -78,6 +90,33 @@ def run_command(args: argparse.Namespace) -> int:
     print(f"Wrote summary to {summary_path}")
     print()
     print_summary(summary_rows)
+    return 0
+
+
+def ingest_search_command(args: argparse.Namespace) -> int:
+    if not args.create_index and not args.upload:
+        args.create_index = True
+        args.upload = True
+
+    config = load_config(env_file=args.env_file)
+    indexer = AzureSearchIndexer(config.azure_search)
+    if args.create_index:
+        indexer.create_index()
+        print(f"Created or updated Azure AI Search index: {config.azure_search.index}")
+
+    if args.upload:
+        documents = load_documents(args.documents)
+        response = indexer.upload_documents(documents)
+        results = response.get("value", [])
+        failures = [
+            item
+            for item in results
+            if isinstance(item, dict) and not item.get("status", False)
+        ]
+        if failures:
+            raise RuntimeError(f"Azure AI Search upload had {len(failures)} failed document(s): {failures}")
+        print(f"Uploaded {len(documents)} document(s) to Azure AI Search index: {config.azure_search.index}")
+
     return 0
 
 

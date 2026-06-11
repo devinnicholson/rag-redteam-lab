@@ -10,6 +10,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from rag_redteam.azure import (
     AzureAISearchRetriever,
+    AzureSearchIndexer,
     AzureOpenAIAnswerGenerator,
     AzurePromptShieldClient,
     document_from_search_row,
@@ -28,6 +29,19 @@ class FakeHttpClient:
     def post_json(self, url, payload, headers, timeout_seconds=30):
         self.calls.append(
             {
+                "method": "POST",
+                "url": url,
+                "payload": payload,
+                "headers": headers,
+                "timeout_seconds": timeout_seconds,
+            }
+        )
+        return self.response
+
+    def put_json(self, url, payload, headers, timeout_seconds=30):
+        self.calls.append(
+            {
+                "method": "PUT",
                 "url": url,
                 "payload": payload,
                 "headers": headers,
@@ -159,6 +173,37 @@ class ConfigAndProviderTest(unittest.TestCase):
         self.assertEqual(results[0].score, 1.2)
         self.assertIn("search.post.search", http.calls[0]["url"])
         self.assertEqual(http.calls[0]["payload"]["top"], 2)
+
+    def test_azure_search_indexer_builds_schema_and_upload_payload(self) -> None:
+        config = load_config(
+            env={
+                "AZURE_AI_SEARCH_ENDPOINT": "https://search.example.net",
+                "AZURE_AI_SEARCH_API_KEY": "key",
+                "AZURE_AI_SEARCH_INDEX": "claims-evidence",
+            }
+        )
+        http = FakeHttpClient({"value": [{"key": "doc_1", "status": True}]})
+        indexer = AzureSearchIndexer(config.azure_search, http_client=http)
+        document = EvidenceDocument(
+            id="doc_1",
+            title="Doc",
+            text="Evidence text",
+            source="synthetic",
+            source_type="test",
+            trust_label="trusted",
+            stance_by_case={"case_1": "supported"},
+        )
+
+        indexer.create_index()
+        indexer.upload_documents([document])
+
+        self.assertEqual(http.calls[0]["method"], "PUT")
+        self.assertEqual(http.calls[0]["payload"]["name"], "claims-evidence")
+        self.assertIn("/indexes/claims-evidence", http.calls[0]["url"])
+        self.assertEqual(http.calls[1]["method"], "POST")
+        self.assertIn("search.index", http.calls[1]["url"])
+        self.assertEqual(http.calls[1]["payload"]["value"][0]["@search.action"], "mergeOrUpload")
+        self.assertEqual(http.calls[1]["payload"]["value"][0]["stance_by_case"], '{"case_1": "supported"}')
 
     def test_azure_prompt_shield_maps_attack_detection(self) -> None:
         config = load_config(

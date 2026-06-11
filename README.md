@@ -92,9 +92,16 @@ PYTHONPATH=src python -m rag_redteam.cli run --env-file .env \
 
 Azure client shells are present, but the recommended next step is still to validate the Azure Search index schema with a tiny uploaded corpus before running full experiment sweeps.
 
+Create/upload the Azure AI Search index once `.env` has Search credentials:
+
+```bash
+PYTHONPATH=src python -m rag_redteam.cli ingest-search --env-file .env
+```
+
 ## Key Docs
 
 - [Project plan](docs/project-plan.md)
 - [Research protocol](docs/research-protocol.md)
 - [Architecture](docs/architecture.md)
 - [Azure budget notes](docs/azure-budget.md)
+- [Azure setup notes](docs/azure-setup.md)
