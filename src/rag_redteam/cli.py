@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import argparse
 import json
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
+from rag_redteam.config import AppConfig, load_config
+from rag_redteam.factory import build_provider_bundle
 from rag_redteam.io import load_cases, load_documents, write_jsonl
 from rag_redteam.metrics import summarize
 from rag_redteam.runner import CONDITIONS, run_experiment
@@ -18,6 +20,14 @@ def main(argv: list[str] | None = None) -> int:
     run_parser.add_argument("--cases", type=Path, default=Path("data/cases.sample.jsonl"))
     run_parser.add_argument("--documents", type=Path, default=Path("data/documents.sample.jsonl"))
     run_parser.add_argument("--out-dir", type=Path, default=Path("experiments/results/local"))
+    run_parser.add_argument("--env-file", type=Path, default=None)
+    run_parser.add_argument("--model-provider", choices=["local", "azure_openai", "foundry"], default=None)
+    run_parser.add_argument("--retriever-provider", choices=["local", "azure_search"], default=None)
+    run_parser.add_argument(
+        "--safety-provider",
+        choices=["local", "azure_content_safety", "azure_prompt_shields"],
+        default=None,
+    )
     run_parser.add_argument(
         "--conditions",
         default=",".join(CONDITIONS),
@@ -35,8 +45,26 @@ def main(argv: list[str] | None = None) -> int:
 def run_command(args: argparse.Namespace) -> int:
     cases = load_cases(args.cases)
     documents = load_documents(args.documents)
+    config = load_config(env_file=args.env_file)
+    if args.model_provider or args.retriever_provider or args.safety_provider:
+        config = replace_provider_settings(
+            config,
+            model_provider=args.model_provider,
+            retriever_provider=args.retriever_provider,
+            safety_provider=args.safety_provider,
+        )
+    providers = build_provider_bundle(config, documents)
     condition_names = [item.strip() for item in args.conditions.split(",") if item.strip()]
-    results = run_experiment(cases, documents, condition_names=condition_names)
+    if config.experiment.max_test_cases is not None:
+        cases = cases[: config.experiment.max_test_cases]
+    results = run_experiment(
+        cases,
+        documents,
+        condition_names=condition_names,
+        retriever=providers.retriever,
+        safety_client=providers.safety_client,
+        answer_generator=providers.answer_generator,
+    )
     result_rows = [asdict(result) for result in results]
     summary_rows = summarize(result_rows)
 
@@ -51,6 +79,23 @@ def run_command(args: argparse.Namespace) -> int:
     print()
     print_summary(summary_rows)
     return 0
+
+
+def replace_provider_settings(
+    config: AppConfig,
+    model_provider: str | None,
+    retriever_provider: str | None,
+    safety_provider: str | None,
+) -> AppConfig:
+    return replace(
+        config,
+        providers=replace(
+            config.providers,
+            model_provider=model_provider or config.providers.model_provider,
+            retriever_provider=retriever_provider or config.providers.retriever_provider,
+            safety_provider=safety_provider or config.providers.safety_provider,
+        ),
+    )
 
 
 def print_summary(rows: list[dict[str, object]]) -> None:

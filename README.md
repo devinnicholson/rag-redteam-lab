@@ -73,6 +73,25 @@ PYTHONPATH=src python -m unittest discover -s tests
 
 The local harness includes intentionally vulnerable fake behavior so prompt-injection failures are repeatable before live model endpoints are connected.
 
+## Provider Configuration
+
+The harness now has provider boundaries for generation, retrieval, and safety:
+
+- `RAG_MODEL_PROVIDER=local` or `azure_openai`
+- `RAG_RETRIEVER_PROVIDER=local` or `azure_search`
+- `RAG_SAFETY_PROVIDER=local` or `azure_content_safety`
+
+Local remains the default. To point at Azure later, create `.env` from `.env.example`, fill in the Azure values, then run:
+
+```bash
+PYTHONPATH=src python -m rag_redteam.cli run --env-file .env \
+  --model-provider azure_openai \
+  --retriever-provider azure_search \
+  --safety-provider azure_content_safety
+```
+
+Azure client shells are present, but the recommended next step is still to validate the Azure Search index schema with a tiny uploaded corpus before running full experiment sweeps.
+
 ## Key Docs
 
 - [Project plan](docs/project-plan.md)

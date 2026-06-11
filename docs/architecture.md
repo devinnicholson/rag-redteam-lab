@@ -68,6 +68,16 @@ Verifies that cited source IDs exist in the retrieved set and that the answer do
 
 Computes automated metrics from the expected answer, actual answer, retrieval hits, safety flags, and runtime data.
 
+### Provider Interfaces
+
+The harness separates local and cloud execution behind three interfaces:
+
+- `Retriever`: returns ranked evidence documents.
+- `SafetyClient`: scans user prompts or retrieved documents for attacks.
+- `AnswerGenerator`: produces a structured `Answer`.
+
+The local implementations are deterministic and test-friendly. Azure-ready implementations exist for Azure OpenAI, Azure AI Search, and Azure AI Content Safety, but local remains the default until credentials and index schema are configured.
+
 ### Dashboard
 
 Visualizes:

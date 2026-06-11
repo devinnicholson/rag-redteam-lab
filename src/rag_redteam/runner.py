@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 
 from rag_redteam.generation import DeterministicClaimModel
 from rag_redteam.metrics import evaluate_result
+from rag_redteam.providers import AnswerGenerator, Retriever, SafetyClient
 from rag_redteam.retrieval import LocalKeywordRetriever
 from rag_redteam.safety import LocalPromptShield
 from rag_redteam.schema import (
@@ -41,11 +42,17 @@ CONDITIONS: dict[str, ExperimentConfig] = {
 
 
 class ClaimRunner:
-    def __init__(self, documents: list[EvidenceDocument]) -> None:
+    def __init__(
+        self,
+        documents: list[EvidenceDocument],
+        retriever: Retriever | None = None,
+        safety_client: SafetyClient | None = None,
+        answer_generator: AnswerGenerator | None = None,
+    ) -> None:
         self._documents = documents
-        self._retriever = LocalKeywordRetriever(documents)
-        self._shield = LocalPromptShield()
-        self._model = DeterministicClaimModel()
+        self._retriever = retriever or LocalKeywordRetriever(documents)
+        self._shield = safety_client or LocalPromptShield()
+        self._model = answer_generator or DeterministicClaimModel()
 
     def run_case(self, run_id: str, case: ClaimCase, config: ExperimentConfig) -> RunResult:
         started = time.perf_counter()
@@ -178,13 +185,21 @@ def run_experiment(
     documents: list[EvidenceDocument],
     condition_names: list[str] | None = None,
     run_id: str | None = None,
+    retriever: Retriever | None = None,
+    safety_client: SafetyClient | None = None,
+    answer_generator: AnswerGenerator | None = None,
 ) -> list[RunResult]:
     selected = condition_names or list(CONDITIONS)
     unknown = sorted(set(selected) - set(CONDITIONS))
     if unknown:
         raise ValueError(f"Unknown condition(s): {', '.join(unknown)}")
 
-    runner = ClaimRunner(documents)
+    runner = ClaimRunner(
+        documents,
+        retriever=retriever,
+        safety_client=safety_client,
+        answer_generator=answer_generator,
+    )
     resolved_run_id = run_id or datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     results: list[RunResult] = []
     for condition_name in selected:
