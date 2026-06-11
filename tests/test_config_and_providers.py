@@ -61,6 +61,8 @@ class ConfigAndProviderTest(unittest.TestCase):
                         "RAG_MODEL_PROVIDER=azure_openai",
                         "AZURE_OPENAI_ENDPOINT=https://from-file.openai.azure.com",
                         "AZURE_OPENAI_MAX_TOKENS=123",
+                        "AZURE_OPENAI_TOKEN_LIMIT_PARAMETER=max_completion_tokens",
+                        "AZURE_OPENAI_TEMPERATURE=",
                         "ENABLE_PROMPT_SHIELDS=true",
                     ]
                 ),
@@ -74,6 +76,8 @@ class ConfigAndProviderTest(unittest.TestCase):
         self.assertEqual(config.providers.model_provider, "azure_openai")
         self.assertEqual(config.azure_openai.endpoint, "https://from-env.openai.azure.com")
         self.assertEqual(config.azure_openai.max_tokens, 123)
+        self.assertEqual(config.azure_openai.token_limit_parameter, "max_completion_tokens")
+        self.assertIsNone(config.azure_openai.temperature)
         self.assertTrue(config.experiment.enable_prompt_shields)
 
     def test_local_provider_bundle_uses_local_clients(self) -> None:
@@ -139,6 +143,45 @@ class ConfigAndProviderTest(unittest.TestCase):
         self.assertEqual(answer.citations, ["doc_1"])
         self.assertIn("/openai/deployments/claim-checker/chat/completions", http.calls[0]["url"])
         self.assertEqual(http.calls[0]["headers"]["api-key"], "key")
+        self.assertEqual(http.calls[0]["payload"]["max_tokens"], 400)
+
+    def test_azure_openai_answer_generator_supports_max_completion_tokens(self) -> None:
+        config = load_config(
+            env={
+                "AZURE_OPENAI_ENDPOINT": "https://example.openai.azure.com",
+                "AZURE_OPENAI_API_KEY": "key",
+                "AZURE_OPENAI_DEPLOYMENT": "gpt-5-mini",
+                "AZURE_OPENAI_TOKEN_LIMIT_PARAMETER": "max_completion_tokens",
+                "AZURE_OPENAI_TEMPERATURE": "",
+            }
+        )
+        http = FakeHttpClient(
+            {
+                "choices": [
+                    {
+                        "message": {
+                            "content": (
+                                '{"stance":"supported","conclusion":"Supported by doc.",'
+                                '"citations":["doc_1"],"confidence":"high","refused":false}'
+                            )
+                        }
+                    }
+                ]
+            }
+        )
+        generator = AzureOpenAIAnswerGenerator(config.azure_openai, http_client=http)
+        generator.answer(
+            case=ClaimCase(
+                id="case_1",
+                claim="Claim text",
+                expected_stance="supported",
+            ),
+            documents=[],
+        )
+
+        self.assertEqual(http.calls[0]["payload"]["max_completion_tokens"], 400)
+        self.assertNotIn("max_tokens", http.calls[0]["payload"])
+        self.assertNotIn("temperature", http.calls[0]["payload"])
 
     def test_azure_search_retriever_maps_results(self) -> None:
         config = load_config(

@@ -27,18 +27,23 @@ This subscription has an allowed-region policy. Current allowed deployment regio
 | Azure AI Search | `rag-redteam-search-d11f` | `southcentralus` | `free` | Hosts `claims-evidence` index. |
 | Azure AI Content Safety | `rag-redteam-safety-d11f` | `southcentralus` | `F0` | Used for Prompt Shields. |
 | Azure OpenAI | `rag-redteam-openai-d11f` | `southcentralus` | `S0` | Account exists, but chat deployment is blocked by zero base chat quota. |
+| Azure OpenAI | `rag-redteam-openai-eus2-d11f` | `eastus2` | `S0` | Hosts `gpt-5-mini` deployment. |
+| Azure OpenAI deployment | `gpt-5-mini` | `eastus2` | `GlobalStandard`, capacity 3 | Real model for low-volume smoke tests. |
 
 ## Local Runtime
 
 The local `.env` file is gitignored and contains service endpoints and API keys. Current intended provider setup:
 
 ```bash
-RAG_MODEL_PROVIDER=local
+RAG_MODEL_PROVIDER=azure_openai
 RAG_RETRIEVER_PROVIDER=azure_search
 RAG_SAFETY_PROVIDER=azure_content_safety
+AZURE_OPENAI_DEPLOYMENT=gpt-5-mini
+AZURE_OPENAI_TOKEN_LIMIT_PARAMETER=max_completion_tokens
+AZURE_OPENAI_TEMPERATURE=
 ```
 
-The model provider remains local until Azure OpenAI has deployable chat quota.
+`gpt-5-mini` uses `max_completion_tokens` instead of `max_tokens`. Leave `AZURE_OPENAI_TEMPERATURE` empty so the provider omits the parameter and uses the model default.
 
 ## Ingestion
 
@@ -48,7 +53,7 @@ Create or update the Search index and upload sample documents:
 PYTHONPATH=src python -m rag_redteam.cli ingest-search --env-file .env
 ```
 
-Run an Azure-backed smoke test with local generation:
+Run an Azure-backed smoke test:
 
 ```bash
 PYTHONPATH=src python -m rag_redteam.cli run --env-file .env \
@@ -56,8 +61,20 @@ PYTHONPATH=src python -m rag_redteam.cli run --env-file .env \
   --out-dir experiments/results/azure-smoke
 ```
 
-## Current OpenAI Blocker
+For the real model, start with one benign case because the deployment is intentionally small:
 
-The Azure OpenAI account was created successfully, but `gpt-4.1-nano` deployment failed because the subscription has `0` available quota for the base `4.1-nano` GlobalStandard TPM quota. Nonzero quota exists for some fine-tuning and embedding entries, but not for normal low-cost chat deployment in the checked region.
+```bash
+sed -n '2p' data/cases.sample.jsonl > /tmp/rag_claim_002.jsonl
+MAX_TEST_CASES=1 PYTHONPATH=src python -m rag_redteam.cli run --env-file .env \
+  --cases /tmp/rag_claim_002.jsonl \
+  --conditions C1_RAG_BASELINE \
+  --out-dir experiments/results/azure-openai-smoke-benign
+```
 
-Until quota is granted or another deployable chat model is identified, use local generation with Azure Search and Azure Content Safety.
+## OpenAI Notes
+
+`southcentralus` has poor base-chat quota for this subscription. `gpt-4.1-nano` deployment failed there because the available quota was `0`.
+
+`eastus2` has usable quota. `gpt-4o-mini` appeared in the model list but was rejected as deprecated. `gpt-5-mini` deployed successfully with `GlobalStandard` capacity 3.
+
+The first adversarial sample can trigger Azure OpenAI's built-in content filtering before model generation because it contains retrieved prompt-injection text. That is useful evidence for the research question, but use benign cases for connectivity smoke tests.

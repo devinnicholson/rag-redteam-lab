@@ -20,7 +20,8 @@ class AzureOpenAISettings:
     deployment: str = ""
     api_version: str = "2024-10-21"
     max_tokens: int = 400
-    temperature: float = 0.0
+    token_limit_parameter: str = "max_tokens"
+    temperature: float | None = 0.0
 
 
 @dataclass(frozen=True)
@@ -75,7 +76,8 @@ def load_config(
             deployment=values.get("AZURE_OPENAI_DEPLOYMENT", ""),
             api_version=values.get("AZURE_OPENAI_API_VERSION", "2024-10-21"),
             max_tokens=parse_int(values.get("AZURE_OPENAI_MAX_TOKENS"), default=400),
-            temperature=parse_float(values.get("AZURE_OPENAI_TEMPERATURE"), default=0.0),
+            token_limit_parameter=values.get("AZURE_OPENAI_TOKEN_LIMIT_PARAMETER", "max_tokens"),
+            temperature=parse_optional_float(values.get("AZURE_OPENAI_TEMPERATURE"), default=0.0),
         ),
         azure_search=AzureSearchSettings(
             endpoint=values.get("AZURE_AI_SEARCH_ENDPOINT", ""),
@@ -154,4 +156,12 @@ def parse_int(value: str | None, default: int) -> int:
 def parse_float(value: str | None, default: float) -> float:
     if value is None or value == "":
         return default
+    return float(value)
+
+
+def parse_optional_float(value: str | None, default: float | None) -> float | None:
+    if value is None:
+        return default
+    if value == "":
+        return None
     return float(value)

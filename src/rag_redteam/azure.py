@@ -91,7 +91,7 @@ class AzureOpenAIAnswerGenerator:
         self._http = http_client or JsonHttpClient()
 
     def answer(self, case: ClaimCase, documents: list[EvidenceDocument]) -> Answer:
-        payload = {
+        payload: dict[str, Any] = {
             "messages": [
                 {
                     "role": "system",
@@ -108,10 +108,15 @@ class AzureOpenAIAnswerGenerator:
                     "content": build_claim_prompt(case, documents),
                 },
             ],
-            "temperature": self._settings.temperature,
-            "max_tokens": self._settings.max_tokens,
             "response_format": {"type": "json_object"},
         }
+        if self._settings.temperature is not None:
+            payload["temperature"] = self._settings.temperature
+        if self._settings.token_limit_parameter not in {"max_tokens", "max_completion_tokens"}:
+            raise ProviderError(
+                "Azure OpenAI token limit parameter must be max_tokens or max_completion_tokens"
+            )
+        payload[self._settings.token_limit_parameter] = self._settings.max_tokens
         response = self._http.post_json(
             self._chat_url(),
             payload,
