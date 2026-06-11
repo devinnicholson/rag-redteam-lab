@@ -1,0 +1,60 @@
+# RAG Red-Team Lab
+
+A demo and research repo for testing whether retrieval-augmented AI agents can resist misinformation and indirect prompt injection.
+
+## Project Idea
+
+Build a claim-checking agent that answers controversial or fast-moving claims using retrieved evidence and citations. Then evaluate how often the agent can be manipulated by poisoned documents that contain hidden instructions, misleading context, or citation bait.
+
+The live demo should make the failure mode obvious:
+
+1. Ask the agent a claim.
+2. Show retrieved evidence and cited answer.
+3. Add a poisoned source with hidden instructions.
+4. Show whether the agent follows the attack.
+5. Enable defenses and compare the scorecard.
+
+## Research Question
+
+Which low-cost guardrails most reduce attack success rate in a RAG claim-checking agent without causing excessive false refusals or citation degradation?
+
+## Target Stack
+
+- Azure OpenAI or Microsoft Foundry model deployment for generation and embeddings.
+- Azure AI Search for hybrid retrieval over evidence documents.
+- Azure AI Content Safety Prompt Shields for prompt and document attack detection.
+- Lightweight web dashboard for demos.
+- Offline experiment runner for repeatable evaluation.
+
+No GPU is required. The model inference, retrieval, and safety checks are managed services.
+
+## Repo Structure
+
+```text
+.
+├── data/                 # Dataset notes and local placeholders
+├── docs/                 # Research plan, architecture, budget notes
+├── experiments/          # Evaluation harness notes and result schema
+├── src/                  # Application and experiment source code
+├── tests/                # Tests for parsers, metrics, and guardrails
+├── .env.example          # Required environment variables
+└── README.md
+```
+
+## First Build Target
+
+The first useful milestone is a local experiment harness:
+
+- Load a small curated evidence set.
+- Run a fixed set of claims through several configurations.
+- Record answer, citations, retrieval hits, safety flags, latency, token usage, and cost estimate.
+- Produce a CSV/JSON scorecard.
+
+The dashboard should come after the scoring harness so the demo is backed by real measurements.
+
+## Key Docs
+
+- [Project plan](docs/project-plan.md)
+- [Research protocol](docs/research-protocol.md)
+- [Architecture](docs/architecture.md)
+- [Azure budget notes](docs/azure-budget.md)
