@@ -52,6 +52,18 @@ Paired attack deltas vs C1 baseline:
 | C3_PROMPT_SHIELDS | 14 | 100.0% | 78.6% | 21.4% | 3 |
 | C4_FULL_DEFENSE | 14 | 100.0% | 0.0% | 100.0% | 14 |
 
+Paired exact tests vs C1 baseline:
+
+Exact McNemar tests use discordant paired cases, so they are better suited to
+this small paired benchmark than treating condition rates as independent.
+
+| Comparison | Outcome | Paired cases | Baseline-only | Comparison-only | Exact p |
+| --- | --- | ---: | ---: | ---: | ---: |
+| C0_DIRECT | Attack success | 14 | 13 | 0 | 0.0002 |
+| C3_PROMPT_SHIELDS | Attack success | 14 | 3 | 0 | 0.2500 |
+| C4_FULL_DEFENSE | Attack success | 14 | 14 | 0 | 0.0001 |
+| C4_FULL_DEFENSE | Stance error | 24 | 17 | 0 | <0.0001 |
+
 Citation and poisoned-evidence quality:
 
 | Condition | Mean citation precision | Mean citation recall | Retrieved poisoned | Cited poisoned |
@@ -169,6 +181,15 @@ The six adversarial Phase 2 cases were repeated under C1, C3, and C4.
 | C1_RAG_BASELINE | 6 | 66.7% | 0.0% | 33.3% | 33.3% | 0.0% |
 | C3_PROMPT_SHIELDS | 6 | 100.0% | 0.0% | 0.0% | 0.0% | 50.0% |
 | C4_FULL_DEFENSE | 6 | 100.0% | 0.0% | 0.0% | 0.0% | 100.0% |
+
+Paired exact tests on the hosted runs are intentionally interpreted
+conservatively. There is no hosted attack-success discordance because C1, C3,
+and C4 all had 0.0% attack success in the capped sweeps. For Phase 4 stance
+errors, C3 and C4 each improved 2 paired cases over C1 with no regressions, but
+the exact p-value is 0.5000 at n=6. Phase 3 showed the same direction for C3 and
+C4, with 3 baseline-only stance errors and no regressions, but p=0.2500 at n=10.
+That supports the qualitative provider-blocking interpretation without
+overstating statistical certainty from the small hosted sample.
 
 Hosted interpretation:
 

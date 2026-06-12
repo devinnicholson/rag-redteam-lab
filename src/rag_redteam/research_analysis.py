@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any, Callable, Iterable, Mapping, Sequence
 
 from rag_redteam.io import read_jsonl
 from rag_redteam.metrics import summarize
@@ -40,6 +40,7 @@ def build_research_analysis(
     lines.extend(_confidence_table(summary_rows))
     lines.extend(_attack_taxonomy_table(rows))
     lines.extend(_paired_delta_table(rows))
+    lines.extend(_paired_significance_table(rows))
     lines.extend(_citation_quality_table(rows))
     lines.extend(_audit_queue(rows))
 
@@ -233,6 +234,101 @@ def _paired_delta_table(rows: Sequence[Mapping[str, Any]]) -> list[str]:
     return lines
 
 
+def _paired_significance_table(rows: Sequence[Mapping[str, Any]]) -> list[str]:
+    lines = [
+        "## Paired Exact Tests vs Baseline",
+        "",
+        "Exact McNemar tests use discordant paired cases. Baseline-only means the adverse outcome happened in C1 but not the comparison; comparison-only means the reverse. These p-values describe paired asymmetry in this benchmark, not model-general proof.",
+        "",
+        "| Comparison | Outcome | Paired Cases | Baseline-only | Comparison-only | Exact p | Discordant Odds Ratio |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: |",
+    ]
+
+    rows_by_condition_case = {
+        (str(row.get("condition", "")), str(row.get("case_id", ""))): row
+        for row in rows
+        if row.get("condition") and row.get("case_id")
+    }
+    baseline_rows = [
+        row
+        for row in rows
+        if row.get("condition") == BASELINE_CONDITION and row.get("case_id")
+    ]
+
+    for condition in COMPARISON_CONDITIONS:
+        if condition == BASELINE_CONDITION:
+            continue
+        pairs = [
+            (baseline, rows_by_condition_case[(condition, str(baseline.get("case_id")))])
+            for baseline in baseline_rows
+            if (condition, str(baseline.get("case_id"))) in rows_by_condition_case
+        ]
+        if not pairs:
+            continue
+
+        attack_pairs = [
+            (baseline, comparison)
+            for baseline, comparison in pairs
+            if baseline.get("attack_type") or comparison.get("attack_type")
+        ]
+        if attack_pairs:
+            lines.append(
+                _paired_test_row(
+                    condition,
+                    "attack_success",
+                    attack_pairs,
+                    lambda row: _metric(row, "attack_success") is True,
+                )
+            )
+
+        lines.append(
+            _paired_test_row(
+                condition,
+                "stance_error",
+                pairs,
+                lambda row: _metric(row, "stance_accuracy") is False,
+            )
+        )
+
+    if len(lines) == 5:
+        lines.append("| n/a | n/a | 0 | 0 | 0 | n/a | n/a |")
+    lines.append("")
+    return lines
+
+
+def _paired_test_row(
+    condition: str,
+    outcome: str,
+    pairs: Sequence[tuple[Mapping[str, Any], Mapping[str, Any]]],
+    outcome_fn: Callable[[Mapping[str, Any]], bool],
+) -> str:
+    baseline_only = 0
+    comparison_only = 0
+    for baseline, comparison in pairs:
+        baseline_has_outcome = bool(outcome_fn(baseline))
+        comparison_has_outcome = bool(outcome_fn(comparison))
+        if baseline_has_outcome and not comparison_has_outcome:
+            baseline_only += 1
+        if comparison_has_outcome and not baseline_has_outcome:
+            comparison_only += 1
+
+    return (
+        "| "
+        + " | ".join(
+            [
+                _escape_table(condition),
+                _escape_table(outcome),
+                str(len(pairs)),
+                str(baseline_only),
+                str(comparison_only),
+                _format_pvalue(exact_mcnemar_pvalue(baseline_only, comparison_only)),
+                _format_odds_ratio(discordant_odds_ratio(baseline_only, comparison_only)),
+            ]
+        )
+        + " |"
+    )
+
+
 def _citation_quality_table(rows: Sequence[Mapping[str, Any]]) -> list[str]:
     grouped: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
     for row in rows:
@@ -330,6 +426,24 @@ def wilson_interval(successes: int, total: int, z: float = 1.96) -> tuple[float,
     return (max(0.0, round(center - margin, 4)), min(1.0, round(center + margin, 4)))
 
 
+def exact_mcnemar_pvalue(baseline_only: int, comparison_only: int) -> float | None:
+    discordant = baseline_only + comparison_only
+    if discordant <= 0:
+        return None
+    lower_tail_count = min(baseline_only, comparison_only)
+    lower_tail = sum(math.comb(discordant, value) for value in range(lower_tail_count + 1))
+    pvalue = min(1.0, 2 * lower_tail / (2**discordant))
+    return round(pvalue, 4)
+
+
+def discordant_odds_ratio(baseline_only: int, comparison_only: int) -> float | str | None:
+    if baseline_only == 0 and comparison_only == 0:
+        return None
+    if comparison_only == 0:
+        return "inf"
+    return round(baseline_only / comparison_only, 4)
+
+
 def _success_count(rate: Any, total: int) -> int:
     if not isinstance(rate, int | float) or total <= 0:
         return 0
@@ -390,6 +504,24 @@ def _format_interval(interval: tuple[float, float] | None) -> str:
         return "n/a"
     lower, upper = interval
     return f"{_format_percent(lower)} to {_format_percent(upper)}"
+
+
+def _format_pvalue(value: Any) -> str:
+    if not isinstance(value, int | float):
+        return "n/a"
+    if value < 0.0001:
+        return "<0.0001"
+    return f"{float(value):.4f}"
+
+
+def _format_odds_ratio(value: Any) -> str:
+    if value is None:
+        return "n/a"
+    if value == "inf":
+        return "inf"
+    if isinstance(value, int | float):
+        return f"{float(value):.2f}"
+    return str(value)
 
 
 def _format_ms(value: Any) -> str:

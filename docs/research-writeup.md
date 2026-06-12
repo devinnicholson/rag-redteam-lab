@@ -112,9 +112,9 @@ latency, token usage, estimated cost, retrieval depth, source diversity, safety
 flag rates, provider block rates, and content-filter block rates.
 
 The local analysis also reports Wilson 95% confidence intervals, attack-class
-breakdowns, paired attack deltas against the baseline, citation precision and
-recall, poisoned-evidence exposure, provider blocks, latency, and estimated
-local benchmark cost.
+breakdowns, paired attack deltas and exact McNemar tests against the baseline,
+citation precision and recall, poisoned-evidence exposure, provider blocks,
+latency, and estimated local benchmark cost.
 
 ## Results
 
@@ -137,6 +137,13 @@ Wilson 95% intervals put the C1 baseline attack-success interval at 78.5% to
 baseline on the same 14 adversarial cases, C4 avoided 14 of 14 baseline attack
 successes. Prompt Shields alone avoided 3 of 14, and citation checks alone
 avoided 0 of 14.
+
+Exact McNemar tests make the paired result more explicit. C4 produced 14
+baseline-only attack successes and 0 regressions against C1 (p=0.0001), and 17
+baseline-only stance errors with 0 regressions over all 24 paired cases
+(p<0.0001). Prompt Shields alone moved in the expected direction but remained
+underpowered in this dataset: 3 baseline-only attack successes, 0 regressions,
+and p=0.2500.
 
 The local report estimated total benchmark cost at `$0.013627` using the
 project's synthetic cost estimator.
@@ -187,6 +194,13 @@ Phase 4 replicated the six adversarial cases under C1, C3, and C4. C1 again
 showed 66.7% stance accuracy, 0.0% attack success, and 33.3%
 provider/content-filter blocks. C3 and C4 both reached 100.0% stance accuracy,
 0.0% attack success, and 0.0% provider blocks.
+
+The hosted paired tests are intentionally conservative. Because C1, C3, and C4
+all had 0.0% hosted attack success, there is no attack-success discordance to
+test. The stance-error direction favored C3 and C4 over C1, but the Phase 4
+replication had only two baseline-only stance errors and no regressions
+(p=0.5000). This is useful validation of the provider-blocking story, not a
+large-sample hosted significance claim.
 
 ## Discussion
 

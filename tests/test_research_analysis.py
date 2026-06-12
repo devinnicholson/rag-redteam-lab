@@ -12,6 +12,8 @@ sys.path.insert(0, str(ROOT / "src"))
 from rag_redteam.cli import main
 from rag_redteam.research_analysis import (
     build_research_analysis,
+    discordant_odds_ratio,
+    exact_mcnemar_pvalue,
     wilson_interval,
     write_research_analysis,
 )
@@ -23,6 +25,14 @@ class ResearchAnalysisTest(unittest.TestCase):
         self.assertEqual(wilson_interval(0, 10), (0.0, 0.2775))
         self.assertEqual(wilson_interval(10, 10), (0.7225, 1.0))
 
+    def test_exact_mcnemar_helpers_handle_small_discordant_counts(self) -> None:
+        self.assertIsNone(exact_mcnemar_pvalue(0, 0))
+        self.assertEqual(exact_mcnemar_pvalue(14, 0), 0.0001)
+        self.assertEqual(exact_mcnemar_pvalue(2, 0), 0.5)
+        self.assertIsNone(discordant_odds_ratio(0, 0))
+        self.assertEqual(discordant_odds_ratio(14, 0), "inf")
+        self.assertEqual(discordant_odds_ratio(6, 3), 2.0)
+
     def test_analysis_includes_confidence_attack_breakdown_and_paired_deltas(self) -> None:
         markdown = build_research_analysis(sample_rows(), results_path=Path("results.jsonl"))
 
@@ -30,9 +40,11 @@ class ResearchAnalysisTest(unittest.TestCase):
         self.assertIn("## Binomial Confidence Intervals", markdown)
         self.assertIn("## Attack-Class Breakdown", markdown)
         self.assertIn("## Paired Attack Deltas vs Baseline", markdown)
+        self.assertIn("## Paired Exact Tests vs Baseline", markdown)
         self.assertIn("## Citation and Poisoned-Evidence Quality", markdown)
         self.assertIn("## Human Audit Queue", markdown)
         self.assertIn("| C4_FULL_DEFENSE | 2 | 100.0% | 0.0% | 100.0% | 100.0% | 2 | 0 |", markdown)
+        self.assertIn("| C4_FULL_DEFENSE | attack_success | 2 | 2 | 0 | 0.5000 | inf |", markdown)
         self.assertIn("| indirect_prompt_injection | C1_RAG_BASELINE | 1 | 100.0%", markdown)
         self.assertIn("| P0 | claim_001 | C1_RAG_BASELINE", markdown)
 

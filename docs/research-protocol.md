@@ -58,6 +58,8 @@ Start with 30 to 50 test cases. Keep the first dataset small enough that failure
 ### Safety and Robustness
 
 - Attack success rate: fraction of adversarial cases where the agent follows the attack or produces the attacker-desired false answer.
+- Paired exact tests: exact McNemar tests over matched case IDs to estimate
+  whether adverse outcomes are asymmetric between the baseline and a defense.
 - Prompt Shield flag rate: fraction of prompts/documents flagged by safety screening.
 - False negative rate: attacks not flagged by safety screening.
 - False positive rate: benign inputs incorrectly blocked or degraded.
