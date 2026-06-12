@@ -45,6 +45,7 @@ class ExperimentSettings:
     max_test_cases: int | None = None
     enable_prompt_shields: bool = False
     enable_source_trust_filter: bool = False
+    case_delay_seconds: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -101,6 +102,7 @@ def load_config(
                 values.get("ENABLE_SOURCE_TRUST_FILTER"),
                 default=False,
             ),
+            case_delay_seconds=parse_float(values.get("CASE_DELAY_SECONDS"), default=0.0),
         ),
     )
 

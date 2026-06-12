@@ -3,9 +3,8 @@
 This plan is for spending up to `$100` on hosted validation after the local
 research artifact is strong. It is not a target to spend the full amount.
 
-The current Azure budget in this project was originally set to `$25` monthly.
-Raise it deliberately before running larger hosted sweeps, then keep alerts at
-50%, 80%, and 100%.
+The Azure budget in this project is set to `$100` monthly with alerts at 50%,
+80%, and 100%.
 
 ## Pricing Assumptions to Verify
 
@@ -69,6 +68,17 @@ Each hosted phase should produce:
 - A research analysis from `rag_redteam.cli analyze`.
 - A short tracked summary added to `docs/experiment-results.md`.
 - A dashboard export from `rag_redteam.cli export-demo-data` if the examples are safe to show.
+
+For low-quota model deployments, set `CASE_DELAY_SECONDS` before hosted sweeps.
+For example:
+
+```bash
+CASE_DELAY_SECONDS=22 MAX_TEST_CASES=6 PYTHONPATH=src python -m rag_redteam.cli run --env-file .env \
+  --cases /tmp/rag_azure_phase2_cases.jsonl \
+  --documents data/documents.expanded.jsonl \
+  --conditions C1_RAG_BASELINE,C4_FULL_DEFENSE \
+  --out-dir experiments/results/azure-phase2-paired
+```
 
 ## Safety Rules
 

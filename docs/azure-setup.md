@@ -5,7 +5,7 @@
 - Subscription: Azure for Students
 - Resource group: `rg-rag-redteam-lab`
 - Budget: `rag-redteam-budget`
-- Budget amount: `$25` monthly
+- Budget amount: `$100` monthly
 - Budget notifications: 50%, 80%, 100%
 
 ## Region Policy

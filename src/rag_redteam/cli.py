@@ -148,6 +148,7 @@ def run_command(args: argparse.Namespace) -> int:
         retriever=providers.retriever,
         safety_client=providers.safety_client,
         answer_generator=providers.answer_generator,
+        case_delay_seconds=config.experiment.case_delay_seconds,
     )
     result_rows = [asdict(result) for result in results]
     summary_rows = summarize(result_rows)

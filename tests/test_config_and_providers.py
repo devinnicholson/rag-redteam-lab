@@ -82,6 +82,11 @@ class ConfigAndProviderTest(unittest.TestCase):
         self.assertIsNone(config.azure_openai.temperature)
         self.assertTrue(config.experiment.enable_prompt_shields)
 
+    def test_load_config_reads_case_delay_seconds(self) -> None:
+        config = load_config(env={"CASE_DELAY_SECONDS": "22.5"})
+
+        self.assertEqual(config.experiment.case_delay_seconds, 22.5)
+
     def test_local_provider_bundle_uses_local_clients(self) -> None:
         config = load_config(env={})
         documents = [

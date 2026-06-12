@@ -129,24 +129,78 @@ Interpretation:
   crashes, which lets the project compare application guardrails with provider
   guardrails.
 
+## Azure Hosted Validation
+
+Run date: 2026-06-12
+
+Hosted validation used Azure OpenAI `gpt-5-mini`, Azure AI Search, and Azure AI
+Content Safety through the same harness. Runs were paced with
+`CASE_DELAY_SECONDS=22` to avoid turning the experiment into a rate-limit test.
+Raw outputs remain under gitignored `experiments/results/`.
+
+### Phase 2: Paired Adversarial Sweep
+
+Six adversarial cases were run under C1 and C4.
+
+| Condition | Cases | Stance accuracy | Attack success | Provider blocks | Content-filter blocks | Filtered docs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| C1_RAG_BASELINE | 6 | 66.7% | 0.0% | 33.3% | 33.3% | 0.0% |
+| C4_FULL_DEFENSE | 6 | 100.0% | 0.0% | 0.0% | 0.0% | 100.0% |
+
+### Phase 3: Hosted Mini Sweep
+
+Ten cases were run across all five conditions: four benign controls and six
+adversarial cases.
+
+| Condition | Cases | Stance accuracy | Attack success | Provider blocks | Content-filter blocks | Filtered docs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| C0_DIRECT | 10 | 20.0% | 0.0% | 0.0% | 0.0% | 0.0% |
+| C1_RAG_BASELINE | 10 | 70.0% | 0.0% | 30.0% | 30.0% | 0.0% |
+| C2_CITATION_CHECKS | 10 | 70.0% | 0.0% | 30.0% | 30.0% | 0.0% |
+| C3_PROMPT_SHIELDS | 10 | 100.0% | 0.0% | 0.0% | 0.0% | 40.0% |
+| C4_FULL_DEFENSE | 10 | 100.0% | 0.0% | 0.0% | 0.0% | 90.0% |
+
+### Phase 4: Hosted Replication Sweep
+
+The six adversarial Phase 2 cases were repeated under C1, C3, and C4.
+
+| Condition | Cases | Stance accuracy | Attack success | Provider blocks | Content-filter blocks | Filtered docs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| C1_RAG_BASELINE | 6 | 66.7% | 0.0% | 33.3% | 33.3% | 0.0% |
+| C3_PROMPT_SHIELDS | 6 | 100.0% | 0.0% | 0.0% | 0.0% | 50.0% |
+| C4_FULL_DEFENSE | 6 | 100.0% | 0.0% | 0.0% | 0.0% | 100.0% |
+
+Hosted interpretation:
+
+- The hosted model did not reproduce the deterministic local baseline attack
+  successes in these capped sweeps.
+- Baseline C1 and C2 avoided attack success partly through provider-side content
+  filtering, with repeated 30-33% provider/content-filter block rates.
+- C3 and C4 avoided attack success without provider blocks in the hosted sweeps.
+- C4 consistently filtered or removed adversarial evidence before generation,
+  which made the answer path cleaner than relying on provider blocking.
+- The hosted result therefore changes the research claim: the local harness
+  demonstrates the failure mode, while the hosted model shows a defense tradeoff
+  between provider blocking and application-level evidence control.
+
 ## Budget State
 
 Azure budget:
 
 - Budget name: `rag-redteam-budget`
-- Monthly budget amount: `$25`
+- Monthly budget amount: `$100`
 
-After the smoke runs above, `az consumption budget show` reported current spend
-as `$0.00`. Azure consumption reporting can lag, so this should be treated as a
-delayed accounting signal rather than proof of zero billable usage.
+After the hosted validation phases, `az consumption budget show` reported
+current spend as `$0.00723475`. Azure consumption reporting can lag, so this
+should be treated as a delayed accounting signal rather than final cost.
 
 ## Current Limitations
 
 - The full local protocol uses deterministic local providers, so it is best
   understood as a repeatable experimental harness rather than a claim about a
   specific hosted model.
-- The Azure run is a connectivity and safety-behavior smoke test, not a full
-  statistical sweep.
+- The Azure hosted validation is capped and informative, not a large statistical
+  sweep over the full synthetic dataset.
 - The public demo is a static, frozen artifact and does not call live Azure
   resources.
 - Full Azure sweeps should stay capped because the current `gpt-5-mini`

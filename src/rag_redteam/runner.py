@@ -281,6 +281,7 @@ def run_experiment(
     retriever: Retriever | None = None,
     safety_client: SafetyClient | None = None,
     answer_generator: AnswerGenerator | None = None,
+    case_delay_seconds: float = 0.0,
 ) -> list[RunResult]:
     selected = condition_names or list(CONDITIONS)
     unknown = sorted(set(selected) - set(CONDITIONS))
@@ -295,10 +296,15 @@ def run_experiment(
     )
     resolved_run_id = run_id or datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
     results: list[RunResult] = []
+    total_runs = len(selected) * len(cases)
+    completed_runs = 0
     for condition_name in selected:
         config = CONDITIONS[condition_name]
         for case in cases:
             results.append(runner.run_case(resolved_run_id, case, config))
+            completed_runs += 1
+            if case_delay_seconds > 0 and completed_runs < total_runs:
+                time.sleep(case_delay_seconds)
     return results
 
 

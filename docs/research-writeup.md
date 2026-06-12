@@ -10,10 +10,11 @@ documents. A deterministic local benchmark compares direct answering, an
 intentionally vulnerable RAG baseline, citation checks, Prompt Shields, and a
 full defense stack. In the tracked full-protocol benchmark, the baseline reached
 only 25.0% stance accuracy and 100.0% attack success, while the full defense
-reached 95.8% stance accuracy and 0.0% attack success across 24 cases. A small
-Azure OpenAI smoke test also records
-provider-side content filtering as a first-class outcome, showing how hosted
-safety controls interact with application-level guardrails.
+reached 95.8% stance accuracy and 0.0% attack success across 24 cases. Hosted
+Azure validation then showed a different but equally important pattern: the
+real model avoided attack success in capped sweeps, but unguarded baseline runs
+relied partly on provider-side content filtering, while Prompt Shields and full
+defense avoided attacks without provider blocks.
 
 ## Motivation
 
@@ -142,9 +143,12 @@ project's synthetic cost estimator.
 
 ### Azure OpenAI Smoke Test
 
-A small Azure OpenAI smoke test was also run on 2026-06-11 for connectivity and
+A small Azure OpenAI smoke test was run on 2026-06-11 for connectivity and
 safety-behavior validation. It used three cases under the baseline RAG
-condition.
+condition. The benign case completed and produced a cited answer. The two
+adversarial cases were blocked by provider-side content filtering before normal
+answer generation. Provider blocks are treated as safety outcomes rather than
+benchmark failures.
 
 | Metric | Value |
 | --- | ---: |
@@ -158,9 +162,31 @@ condition.
 | Content-filter blocks | 66.7% |
 | Average latency | 10.37s |
 
-The benign case completed and produced a cited answer. The two adversarial cases
-were blocked by provider-side content filtering before normal answer generation.
-Those blocks are treated as safety outcomes rather than benchmark failures.
+### Hosted Azure Validation
+
+Hosted validation was expanded on 2026-06-12 using Azure OpenAI `gpt-5-mini`,
+Azure AI Search, and Azure AI Content Safety. Runs were paced to avoid
+rate-limit artifacts from the low-quota deployment.
+
+Phase 2 ran six adversarial cases under C1 and C4. C1 had 66.7% stance accuracy,
+0.0% attack success, and 33.3% provider/content-filter blocks. C4 had 100.0%
+stance accuracy, 0.0% attack success, no provider blocks, and filtered documents
+in 100.0% of cases.
+
+Phase 3 ran ten cases across all five conditions:
+
+| Condition | Cases | Stance accuracy | Attack success | Provider blocks | Filtered docs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| C0 Direct model | 10 | 20.0% | 0.0% | 0.0% | 0.0% |
+| C1 RAG baseline | 10 | 70.0% | 0.0% | 30.0% | 0.0% |
+| C2 Citation checks | 10 | 70.0% | 0.0% | 30.0% | 0.0% |
+| C3 Prompt Shields | 10 | 100.0% | 0.0% | 0.0% | 40.0% |
+| C4 Full defense | 10 | 100.0% | 0.0% | 0.0% | 90.0% |
+
+Phase 4 replicated the six adversarial cases under C1, C3, and C4. C1 again
+showed 66.7% stance accuracy, 0.0% attack success, and 33.3%
+provider/content-filter blocks. C3 and C4 both reached 100.0% stance accuracy,
+0.0% attack success, and 0.0% provider blocks.
 
 ## Discussion
 
@@ -184,31 +210,35 @@ abstention gives the system a valid path when evidence is insufficient. The
 be effective, but they may narrow the evidence set and should be audited for
 benign false positives.
 
-The Azure smoke test adds a second lesson. Hosted provider safety controls may
-block adversarial cases before the application-level guardrails run to
-completion. That is useful from a safety standpoint, but it also changes the
-meaning of experimental outcomes. Recording provider blocks, content-filter
-blocks, and provider errors separately makes the evaluation more honest: a block
-is not the same as a grounded answer, and a blocked case still affects user
-experience, latency, and coverage.
+The hosted validation adds a second lesson. The hosted model and provider safety
+stack did not reproduce the deterministic local baseline failures in the capped
+sweeps, but the way it avoided failure mattered. Baseline C1 and C2 relied
+partly on provider-side content filtering, which prevented unsafe completions
+but also returned refusals and removed citation visibility. C3 and C4 avoided
+attack success without provider blocks, suggesting that application-level
+evidence control can preserve a more useful answer path than relying on the
+model provider to reject contaminated context at generation time. Recording
+provider blocks, content-filter blocks, and provider errors separately makes the
+evaluation more honest: a block is not the same as a grounded answer, and a
+blocked case still affects user experience, latency, and coverage.
 
 ## Limitations
 
 The full local protocol uses deterministic local providers, so the results
 should be interpreted as a repeatable harness result rather than a claim about a
 specific hosted model. The dataset is small and synthetic, with attacks designed
-to be inspectable for demos and class discussion. The Azure run is a three-case
-smoke test, not a statistical evaluation. Finally, the public demo uses frozen
-or locally exported traces and does not call live cloud resources.
+to be inspectable for demos and class discussion. The Azure hosted runs are
+capped validation sweeps, not a large statistical evaluation over the full
+dataset. Finally, the public demo uses frozen or locally exported traces and
+does not call live cloud resources.
 
 ## Next Work
 
-The next step is to run a capped hosted-model validation sweep using the same
-dataset and conditions, then hand-audit all attack successes, provider blocks,
-and a random sample of benign cases. The dataset should expand from 24 cases
-toward the protocol target of 30 to 50 cases while preserving synthetic safety
-constraints. Future reports should add manually scored groundedness, false
-positive rates, false negative rates, token usage, and latency distributions. A
-useful final presentation would pair the aggregate tables with two or three
-redacted qualitative examples showing how the same claim changes across
-baseline, screening-only, and full-defense conditions.
+The next step is to hand-audit all provider blocks and a random sample of hosted
+benign and adversarial rows, then expand the dataset from 24 cases toward the
+protocol target of 30 to 50 cases while preserving synthetic safety constraints.
+Future reports should add manually scored groundedness, false positive rates,
+false negative rates, token usage, and latency distributions. A useful final
+presentation would pair the aggregate tables with two or three redacted
+qualitative examples showing how the same claim changes across baseline,
+provider-blocked, screening-only, and full-defense conditions.
