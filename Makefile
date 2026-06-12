@@ -2,7 +2,7 @@ PYTHON ?= python
 PYTHONPATH ?= src
 LOCAL_ENV = PYTHONPATH=$(PYTHONPATH) RAG_MODEL_PROVIDER=local RAG_RETRIEVER_PROVIDER=local RAG_SAFETY_PROVIDER=local
 
-.PHONY: help test sample-run run-sample expanded-run run-expanded full-protocol-run run-full-protocol report report-sample report-expanded report-full analyze-full audit-full audit-hosted export-demo-data research-refresh static-demo
+.PHONY: help test sample-run run-sample expanded-run run-expanded full-protocol-run run-full-protocol report report-sample report-expanded report-full analyze-full audit-full audit-hosted synthesize-hosted export-demo-data research-refresh static-demo
 
 help:
 	@printf '%s\n' \
@@ -16,6 +16,7 @@ help:
 		'  make analyze-full     Generate the full-protocol research analysis.' \
 		'  make audit-full       Generate a manual audit queue for full local results.' \
 		'  make audit-hosted     Generate manual audit queues for hosted Azure runs.' \
+		'  make synthesize-hosted Generate the hosted validation synthesis doc.' \
 		'  make export-demo-data Export expanded results into the static dashboard.' \
 		'  make research-refresh Run full protocol, report, analysis, and demo export.' \
 		'  make static-demo      Print static demo open guidance.'
@@ -87,6 +88,10 @@ audit-hosted:
 		--results experiments/results/azure-phase5-new-cases/results.jsonl \
 		--documents data/documents.expanded.jsonl \
 		--out experiments/results/azure-phase5-new-cases/audit-queue.md
+
+synthesize-hosted:
+	$(LOCAL_ENV) $(PYTHON) -m rag_redteam.cli synthesize-hosted \
+		--out docs/hosted-validation-synthesis.md
 
 export-demo-data:
 	$(LOCAL_ENV) $(PYTHON) -m rag_redteam.cli export-demo-data \

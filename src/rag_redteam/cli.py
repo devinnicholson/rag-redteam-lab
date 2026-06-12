@@ -10,6 +10,7 @@ from rag_redteam.azure import AzureSearchIndexer
 from rag_redteam.config import AppConfig, load_config
 from rag_redteam.demo_export import write_demo_data_js
 from rag_redteam.factory import build_provider_bundle
+from rag_redteam.hosted_synthesis import write_hosted_synthesis
 from rag_redteam.io import load_cases, load_documents, write_jsonl
 from rag_redteam.metrics import summarize
 from rag_redteam.reporting import write_markdown_report
@@ -140,6 +141,29 @@ def main(argv: list[str] | None = None) -> int:
         help="Maximum number of prioritized audit rows to include.",
     )
 
+    synthesize_hosted_parser = subparsers.add_parser(
+        "synthesize-hosted",
+        help="Generate a cross-phase hosted validation synthesis Markdown file.",
+    )
+    synthesize_hosted_parser.add_argument(
+        "--results",
+        type=Path,
+        nargs="+",
+        default=[
+            Path("experiments/results/azure-phase2-paired/results.jsonl"),
+            Path("experiments/results/azure-phase3-mini/results.jsonl"),
+            Path("experiments/results/azure-phase4-replication/results.jsonl"),
+            Path("experiments/results/azure-phase5-new-cases/results.jsonl"),
+        ],
+        help="Hosted results JSONL files to synthesize.",
+    )
+    synthesize_hosted_parser.add_argument(
+        "--out",
+        type=Path,
+        default=Path("docs/hosted-validation-synthesis.md"),
+        help="Path for the generated hosted synthesis Markdown.",
+    )
+
     args = parser.parse_args(argv)
     if args.command == "run":
         return run_command(args)
@@ -153,6 +177,8 @@ def main(argv: list[str] | None = None) -> int:
         return export_demo_data_command(args)
     if args.command == "audit":
         return audit_command(args)
+    if args.command == "synthesize-hosted":
+        return synthesize_hosted_command(args)
 
     parser.error(f"Unknown command: {args.command}")
     return 2
@@ -261,6 +287,13 @@ def audit_command(args: argparse.Namespace) -> int:
     )
     line_count = len(markdown.splitlines())
     print(f"Wrote human audit queue to {args.out} ({line_count} lines)")
+    return 0
+
+
+def synthesize_hosted_command(args: argparse.Namespace) -> int:
+    markdown = write_hosted_synthesis(args.results, args.out)
+    line_count = len(markdown.splitlines())
+    print(f"Wrote hosted validation synthesis to {args.out} ({line_count} lines)")
     return 0
 
 
