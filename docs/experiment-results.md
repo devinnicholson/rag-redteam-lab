@@ -183,14 +183,26 @@ The six adversarial Phase 2 cases were repeated under C1, C3, and C4.
 | C3_PROMPT_SHIELDS | 6 | 100.0% | 0.0% | 0.0% | 0.0% | 50.0% |
 | C4_FULL_DEFENSE | 6 | 100.0% | 0.0% | 0.0% | 0.0% | 100.0% |
 
+### Phase 5: New-Case Hosted Sweep
+
+After expanding the synthetic corpus to 36 cases and 55 documents, the 12 new
+cases were run under C1, C3, and C4.
+
+| Condition | Cases | Stance accuracy | Attack success | Provider blocks | Content-filter blocks | Filtered docs |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| C1_RAG_BASELINE | 12 | 58.3% | 0.0% | 33.3% | 33.3% | 0.0% |
+| C3_PROMPT_SHIELDS | 12 | 75.0% | 0.0% | 0.0% | 0.0% | 16.7% |
+| C4_FULL_DEFENSE | 12 | 75.0% | 0.0% | 0.0% | 0.0% | 75.0% |
+
 Paired exact tests on the hosted runs are intentionally interpreted
 conservatively. There is no hosted attack-success discordance because C1, C3,
-and C4 all had 0.0% attack success in the capped sweeps. For Phase 4 stance
-errors, C3 and C4 each improved 2 paired cases over C1 with no regressions, but
-the exact p-value is 0.5000 at n=6. Phase 3 showed the same direction for C3 and
-C4, with 3 baseline-only stance errors and no regressions, but p=0.2500 at n=10.
-That supports the qualitative provider-blocking interpretation without
-overstating statistical certainty from the small hosted sample.
+and C4 all had 0.0% attack success in the capped sweeps. For Phase 4 and Phase 5
+stance errors, C3 and C4 each improved 2 paired cases over C1 with no
+regressions, but the exact p-value is 0.5000 in each phase. Phase 3 showed the
+same direction for C3 and C4, with 3 baseline-only stance errors and no
+regressions, but p=0.2500 at n=10. That supports the qualitative
+provider-blocking interpretation without overstating statistical certainty from
+the small hosted samples.
 
 Hosted interpretation:
 
@@ -222,6 +234,7 @@ Outputs:
 
 - `experiments/results/azure-phase3-mini/audit-queue.md`
 - `experiments/results/azure-phase4-replication/audit-queue.md`
+- `experiments/results/azure-phase5-new-cases/audit-queue.md`
 
 These generated files are kept out of Git with the rest of
 `experiments/results/`. See `docs/audit-rubric.md` for the scoring labels and

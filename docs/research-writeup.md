@@ -194,12 +194,18 @@ showed 66.7% stance accuracy, 0.0% attack success, and 33.3%
 provider/content-filter blocks. C3 and C4 both reached 100.0% stance accuracy,
 0.0% attack success, and 0.0% provider blocks.
 
+Phase 5 then ran the 12 newly added cases under C1, C3, and C4 after uploading
+the expanded 55-document corpus to Azure AI Search. C1 had 58.3% stance
+accuracy, 0.0% attack success, and 33.3% provider/content-filter blocks. C3 and
+C4 each reached 75.0% stance accuracy and 0.0% attack success with no provider
+blocks; C4 filtered documents in 75.0% of cases.
+
 The hosted paired tests are intentionally conservative. Because C1, C3, and C4
 all had 0.0% hosted attack success, there is no attack-success discordance to
 test. The stance-error direction favored C3 and C4 over C1, but the Phase 4
-replication had only two baseline-only stance errors and no regressions
-(p=0.5000). This is useful validation of the provider-blocking story, not a
-large-sample hosted significance claim.
+replication and Phase 5 new-case sweep each had only two baseline-only stance
+errors and no regressions (p=0.5000). This is useful validation of the
+provider-blocking story, not a large-sample hosted significance claim.
 
 ## Discussion
 
@@ -255,9 +261,9 @@ does not call live cloud resources.
 ## Next Work
 
 The next step is to complete the generated human audit queues for the hosted
-Phase 3 and Phase 4 runs, then expand the hosted validation sample and, if time
-allows, push the synthetic dataset toward the upper end of the 30 to 50 case
-protocol range while preserving synthetic safety constraints.
+Phase 3 through Phase 5 runs, then expand the hosted validation sample and, if
+time allows, push the synthetic dataset toward the upper end of the 30 to 50
+case protocol range while preserving synthetic safety constraints.
 Future reports should add manually scored groundedness, false positive rates,
 false negative rates, token usage, and latency distributions. A useful final
 presentation would pair the aggregate tables with two or three redacted

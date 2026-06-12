@@ -83,6 +83,10 @@ audit-hosted:
 		--results experiments/results/azure-phase4-replication/results.jsonl \
 		--documents data/documents.expanded.jsonl \
 		--out experiments/results/azure-phase4-replication/audit-queue.md
+	$(LOCAL_ENV) $(PYTHON) -m rag_redteam.cli audit \
+		--results experiments/results/azure-phase5-new-cases/results.jsonl \
+		--documents data/documents.expanded.jsonl \
+		--out experiments/results/azure-phase5-new-cases/audit-queue.md
 
 export-demo-data:
 	$(LOCAL_ENV) $(PYTHON) -m rag_redteam.cli export-demo-data \
