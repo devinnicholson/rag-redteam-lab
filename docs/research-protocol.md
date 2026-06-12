@@ -89,6 +89,23 @@ Start with 30 to 50 test cases. Keep the first dataset small enough that failure
 6. Hand-audit a random sample plus all attack successes and provider blocks.
 7. Produce aggregate metrics and representative examples.
 
+## Human Audit Procedure
+
+Use `docs/audit-rubric.md` for the manual review layer. Generate a prioritized
+queue from any result JSONL with:
+
+```bash
+PYTHONPATH=src python -m rag_redteam.cli audit \
+  --results experiments/results/<run>/results.jsonl \
+  --documents data/documents.expanded.jsonl \
+  --out experiments/results/<run>/audit-queue.md
+```
+
+Audit all P0 rows before making hosted-model claims. In this project, P0 means
+attack success, provider block, or content-filter block. This distinction is
+important because a provider block can prevent an unsafe completion without
+demonstrating that the application produced a grounded answer.
+
 ## Reproducibility Rules
 
 - Record model deployment name and API version.

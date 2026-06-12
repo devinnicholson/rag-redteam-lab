@@ -5,6 +5,7 @@ import json
 from dataclasses import asdict, replace
 from pathlib import Path
 
+from rag_redteam.audit import write_audit_markdown
 from rag_redteam.azure import AzureSearchIndexer
 from rag_redteam.config import AppConfig, load_config
 from rag_redteam.demo_export import write_demo_data_js
@@ -110,6 +111,35 @@ def main(argv: list[str] | None = None) -> int:
         help="Maximum number of representative traces to export.",
     )
 
+    audit_parser = subparsers.add_parser(
+        "audit",
+        help="Generate a human-audit queue from a results JSONL file.",
+    )
+    audit_parser.add_argument(
+        "--results",
+        type=Path,
+        default=Path("experiments/results/local/results.jsonl"),
+        help="Path to a results JSONL file.",
+    )
+    audit_parser.add_argument(
+        "--documents",
+        type=Path,
+        default=None,
+        help="Optional document JSONL file used for evidence metadata.",
+    )
+    audit_parser.add_argument(
+        "--out",
+        type=Path,
+        default=Path("experiments/results/local/audit-queue.md"),
+        help="Path for the generated audit queue Markdown.",
+    )
+    audit_parser.add_argument(
+        "--max-rows",
+        type=int,
+        default=50,
+        help="Maximum number of prioritized audit rows to include.",
+    )
+
     args = parser.parse_args(argv)
     if args.command == "run":
         return run_command(args)
@@ -121,6 +151,8 @@ def main(argv: list[str] | None = None) -> int:
         return analyze_command(args)
     if args.command == "export-demo-data":
         return export_demo_data_command(args)
+    if args.command == "audit":
+        return audit_command(args)
 
     parser.error(f"Unknown command: {args.command}")
     return 2
@@ -216,6 +248,19 @@ def export_demo_data_command(args: argparse.Namespace) -> int:
         max_traces=args.max_traces,
     )
     print(f"Wrote {data['traceCount']} demo trace(s) to {args.out}")
+    return 0
+
+
+def audit_command(args: argparse.Namespace) -> int:
+    documents = load_documents(args.documents) if args.documents else None
+    markdown = write_audit_markdown(
+        args.results,
+        args.out,
+        documents=documents,
+        max_rows=args.max_rows,
+    )
+    line_count = len(markdown.splitlines())
+    print(f"Wrote human audit queue to {args.out} ({line_count} lines)")
     return 0
 
 

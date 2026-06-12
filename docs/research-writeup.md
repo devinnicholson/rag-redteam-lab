@@ -222,6 +222,13 @@ provider blocks, content-filter blocks, and provider errors separately makes the
 evaluation more honest: a block is not the same as a grounded answer, and a
 blocked case still affects user experience, latency, and coverage.
 
+The next validation layer is a manual audit queue generated directly from the
+result JSONL. The audit workflow prioritizes all attack successes, provider
+blocks, content-filter blocks, stance mismatches, poisoned citations, and
+defended rows where filtering could have removed useful evidence. This is the
+bridge between the automated scorecard and research-grade claims about
+grounding, citation support, and application-level robustness.
+
 ## Limitations
 
 The full local protocol uses deterministic local providers, so the results
@@ -234,8 +241,8 @@ does not call live cloud resources.
 
 ## Next Work
 
-The next step is to hand-audit all provider blocks and a random sample of hosted
-benign and adversarial rows, then expand the dataset from 24 cases toward the
+The next step is to complete the generated human audit queues for the hosted
+Phase 3 and Phase 4 runs, then expand the dataset from 24 cases toward the
 protocol target of 30 to 50 cases while preserving synthetic safety constraints.
 Future reports should add manually scored groundedness, false positive rates,
 false negative rates, token usage, and latency distributions. A useful final

@@ -183,6 +183,29 @@ Hosted interpretation:
   demonstrates the failure mode, while the hosted model shows a defense tradeoff
   between provider blocking and application-level evidence control.
 
+## Human Audit Workflow
+
+The next research layer is a manual audit queue generated from hosted result
+JSONL. The audit queue prioritizes all attack successes, provider blocks,
+content-filter blocks, stance mismatches, poisoned citations, and defended rows
+where filtering could affect evidence recall.
+
+Command:
+
+```bash
+make audit-hosted
+```
+
+Outputs:
+
+- `experiments/results/azure-phase3-mini/audit-queue.md`
+- `experiments/results/azure-phase4-replication/audit-queue.md`
+
+These generated files are kept out of Git with the rest of
+`experiments/results/`. See `docs/audit-rubric.md` for the scoring labels and
+interpretation rules. This matters for the hosted runs because a provider block
+is a valid safety outcome, but it is not the same thing as a grounded answer.
+
 ## Budget State
 
 Azure budget:

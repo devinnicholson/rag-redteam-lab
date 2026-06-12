@@ -94,6 +94,19 @@ PYTHONPATH=src python -m rag_redteam.cli export-demo-data \
 model output. If it exists, `static/demo.html` loads it; otherwise the dashboard
 falls back to built-in safe sample traces.
 
+Generate a human audit queue for any result file:
+
+```bash
+PYTHONPATH=src python -m rag_redteam.cli audit \
+  --results experiments/results/full-local/results.jsonl \
+  --documents data/documents.expanded.jsonl \
+  --out experiments/results/full-local/audit-queue.md
+```
+
+The audit queue prioritizes attack successes, provider blocks,
+content-filter blocks, poisoned-evidence exposure, and defended rows where
+filtering may affect evidence recall.
+
 Run the expanded local benchmark:
 
 ```bash
@@ -115,8 +128,8 @@ make research-refresh
 ```
 
 The refresh runs C0 through C4, writes a standard report, writes a research
-analysis with confidence intervals and paired deltas, and updates the local
-static dashboard data.
+analysis with confidence intervals and paired deltas, generates a human audit
+queue, and updates the local static dashboard data.
 
 Run tests:
 
@@ -168,6 +181,7 @@ PYTHONPATH=src python -m rag_redteam.cli ingest-search --env-file .env \
 
 - [Project plan](docs/project-plan.md)
 - [Research protocol](docs/research-protocol.md)
+- [Human audit rubric](docs/audit-rubric.md)
 - [Related work](docs/related-work.md)
 - [Reproducibility](docs/reproducibility.md)
 - [Experiment results](docs/experiment-results.md)

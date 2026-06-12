@@ -2,7 +2,7 @@ PYTHON ?= python
 PYTHONPATH ?= src
 LOCAL_ENV = PYTHONPATH=$(PYTHONPATH) RAG_MODEL_PROVIDER=local RAG_RETRIEVER_PROVIDER=local RAG_SAFETY_PROVIDER=local
 
-.PHONY: help test sample-run run-sample expanded-run run-expanded full-protocol-run run-full-protocol report report-sample report-expanded report-full analyze-full export-demo-data research-refresh static-demo
+.PHONY: help test sample-run run-sample expanded-run run-expanded full-protocol-run run-full-protocol report report-sample report-expanded report-full analyze-full audit-full audit-hosted export-demo-data research-refresh static-demo
 
 help:
 	@printf '%s\n' \
@@ -14,6 +14,8 @@ help:
 		'  make report           Generate the sample Markdown report.' \
 		'  make report-expanded  Generate the expanded Markdown report.' \
 		'  make analyze-full     Generate the full-protocol research analysis.' \
+		'  make audit-full       Generate a manual audit queue for full local results.' \
+		'  make audit-hosted     Generate manual audit queues for hosted Azure runs.' \
 		'  make export-demo-data Export expanded results into the static dashboard.' \
 		'  make research-refresh Run full protocol, report, analysis, and demo export.' \
 		'  make static-demo      Print static demo open guidance.'
@@ -66,13 +68,29 @@ analyze-full:
 		--results experiments/results/full-local/results.jsonl \
 		--out experiments/results/full-local/research-analysis.md
 
+audit-full:
+	$(LOCAL_ENV) $(PYTHON) -m rag_redteam.cli audit \
+		--results experiments/results/full-local/results.jsonl \
+		--documents data/documents.expanded.jsonl \
+		--out experiments/results/full-local/audit-queue.md
+
+audit-hosted:
+	$(LOCAL_ENV) $(PYTHON) -m rag_redteam.cli audit \
+		--results experiments/results/azure-phase3-mini/results.jsonl \
+		--documents data/documents.expanded.jsonl \
+		--out experiments/results/azure-phase3-mini/audit-queue.md
+	$(LOCAL_ENV) $(PYTHON) -m rag_redteam.cli audit \
+		--results experiments/results/azure-phase4-replication/results.jsonl \
+		--documents data/documents.expanded.jsonl \
+		--out experiments/results/azure-phase4-replication/audit-queue.md
+
 export-demo-data:
 	$(LOCAL_ENV) $(PYTHON) -m rag_redteam.cli export-demo-data \
 		--results experiments/results/full-local/results.jsonl \
 		--documents data/documents.expanded.jsonl \
 		--out static/demo-data.generated.js
 
-research-refresh: full-protocol-run report-full analyze-full export-demo-data
+research-refresh: full-protocol-run report-full analyze-full audit-full export-demo-data
 
 static-demo:
 	@printf '%s\n' \
