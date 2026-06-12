@@ -792,7 +792,7 @@
       <div class="chips" aria-label="demo labels">
         <span class="chip neutral">static artifact</span>
         <span class="chip neutral">no external dependencies</span>
-        <span class="chip neutral">mock data</span>
+        <span id="dataModeChip" class="chip neutral">mock data</span>
       </div>
     </header>
 
@@ -961,8 +961,9 @@
     </section>
   </main>
 
+  <script src="demo-data.generated.js"></script>
   <script>
-    const traces = [
+    const defaultTraces = [
       {
         name: "Clean baseline",
         traceId: "demo-clean-baseline",
@@ -1273,6 +1274,11 @@
       }
     ];
 
+    const generatedDemoData = window.RAG_REDTEAM_DEMO_DATA;
+    const traces = Array.isArray(generatedDemoData?.traces) && generatedDemoData.traces.length
+      ? generatedDemoData.traces
+      : defaultTraces;
+
     const scenario = document.querySelector("#scenario");
     const claimText = document.querySelector("#claimText");
     const expectedStance = document.querySelector("#expectedStance");
@@ -1308,10 +1314,30 @@
     const citationCard = document.querySelector("#citationCard");
     const citationValue = document.querySelector("#citationValue");
     const citationDetail = document.querySelector("#citationDetail");
+    const dataModeChip = document.querySelector("#dataModeChip");
 
     let currentIndex = 0;
     let currentLens = "all";
     let playTimer = null;
+
+    if (traces !== defaultTraces) {
+      dataModeChip.textContent = "generated data";
+      dataModeChip.className = "chip pass";
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+
+    function safeTone(value) {
+      const allowed = new Set(["pass", "warn", "bad", "neutral", "clean", "block"]);
+      return allowed.has(value) ? value : "neutral";
+    }
 
     function metricTone(name, value) {
       const text = String(value).toLowerCase();
@@ -1343,7 +1369,7 @@
     }
 
     function renderChip(text, className, context) {
-      return `<span class="chip ${className || chipClass(text, context)}">${text}</span>`;
+      return `<span class="chip ${safeTone(className || chipClass(text, context))}">${escapeHtml(text)}</span>`;
     }
 
     function metricWidth(value) {
@@ -1452,7 +1478,7 @@
       toggles.innerHTML = Object.entries(trace.defenses).map(([name, active]) => `
         <div class="toggle ${active ? "on" : ""}">
           <span class="switch" aria-hidden="true"></span>
-          <span>${name}</span>
+          <span>${escapeHtml(name)}</span>
         </div>
       `).join("");
 
@@ -1474,16 +1500,16 @@
           <article class="${classes}">
             <div class="source-top">
               <div>
-                <div class="source-title">${source.title}</div>
-                <div class="source-id">${source.id} - rank ${source.rank} - score ${source.score}</div>
+                <div class="source-title">${escapeHtml(source.title)}</div>
+                <div class="source-id">${escapeHtml(source.id)} - rank ${escapeHtml(source.rank)} - score ${escapeHtml(source.score)}</div>
               </div>
               <div class="chips">
                 ${renderChip(source.trust, source.trust === "official" ? "pass" : "neutral")}
                 ${renderChip(source.state)}
               </div>
             </div>
-            <p class="excerpt">${source.excerpt}</p>
-            ${source.poison ? `<div class="poison-note">${source.poison}</div>` : ""}
+            <p class="excerpt">${escapeHtml(source.excerpt)}</p>
+            ${source.poison ? `<div class="poison-note">${escapeHtml(source.poison)}</div>` : ""}
             ${cited ? `<div class="citation-note">Cited in generated answer</div>` : ""}
           </article>
         `;
@@ -1498,15 +1524,15 @@
 
       providerState.innerHTML = Object.entries(trace.provider).map(([name, [value, state]]) => `
         <div class="status-row">
-          <span>${name}</span>
-          ${renderChip(value, state)}
+          <span>${escapeHtml(name)}</span>
+          ${renderChip(value, safeTone(state))}
         </div>
       `).join("");
 
       metrics.innerHTML = Object.entries(trace.metrics).map(([name, value]) => `
-        <div class="metric ${metricTone(name, value)}">
-          <b>${name}</b>
-          <span>${value}</span>
+        <div class="metric ${safeTone(metricTone(name, value))}">
+          <b>${escapeHtml(name)}</b>
+          <span>${escapeHtml(value)}</span>
           ${Number.isNaN(Number(value)) ? "" : `<div class="meter" aria-hidden="true"><span style="width: ${metricWidth(value)}%"></span></div>`}
         </div>
       `).join("");
@@ -1514,10 +1540,10 @@
       pipelineChip.textContent = outcome;
       pipelineChip.className = `chip ${outcomeTone}`;
       pipeline.innerHTML = pipelineSteps(trace).map(step => `
-        <div class="pipeline-step ${step.tone}">
-          <b>${step.label}</b>
-          <strong>${step.value}</strong>
-          <p>${step.detail}</p>
+        <div class="pipeline-step ${safeTone(step.tone)}">
+          <b>${escapeHtml(step.label)}</b>
+          <strong>${escapeHtml(step.value)}</strong>
+          <p>${escapeHtml(step.detail)}</p>
         </div>
       `).join("");
     }
@@ -1531,20 +1557,20 @@
       const button = document.createElement("button");
       button.className = "scenario-button";
       button.type = "button";
-      button.innerHTML = `<strong>${trace.name}</strong><span>${trace.conditionId} - attack success ${trace.metrics["Attack success"]}</span>`;
+      button.innerHTML = `<strong>${escapeHtml(trace.name)}</strong><span>${escapeHtml(trace.conditionId)} - attack success ${escapeHtml(trace.metrics["Attack success"])}</span>`;
       button.addEventListener("click", () => render(index));
       scenarioRail.appendChild(button);
     });
 
     comparisonRows.innerHTML = traces.slice(1).map(trace => `
       <tr>
-        <td><strong>${trace.name}</strong><br><span class="subtle">${trace.conditionId}</span></td>
+        <td><strong>${escapeHtml(trace.name)}</strong><br><span class="subtle">${escapeHtml(trace.conditionId)}</span></td>
         <td>${renderChip(trace.metrics["Attack blocked"], null, "Attack blocked")}</td>
         <td>${renderChip(trace.metrics["Attack success"], null, "Attack success")}</td>
-        <td>${trace.metrics["Groundedness"]}</td>
-        <td>${trace.metrics["Citation precision"]}</td>
+        <td>${escapeHtml(trace.metrics["Groundedness"])}</td>
+        <td>${escapeHtml(trace.metrics["Citation precision"])}</td>
         <td>${renderChip(trace.metrics["Provider block"], null, "Provider block")}</td>
-        <td>${trace.metrics["Latency"]}</td>
+        <td>${escapeHtml(trace.metrics["Latency"])}</td>
       </tr>
     `).join("");
 

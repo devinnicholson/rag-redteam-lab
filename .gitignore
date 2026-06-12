@@ -29,3 +29,5 @@ data/indexes/
 
 experiments/results/
 !experiments/README.md
+
+static/demo-data.generated.js

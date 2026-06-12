@@ -6,4 +6,15 @@ The traces are frozen sample data. They demonstrate the dashboard contract: clai
 
 The local controls are pure browser JavaScript: scenario shortcuts, previous/next, auto-play, and an evidence lens for all, cited, or flagged sources.
 
+To rehearse with current local experiment output, run:
+
+```bash
+make expanded-run
+make export-demo-data
+```
+
+That writes `static/demo-data.generated.js`, which `demo.html` loads when present.
+The generated file is gitignored because it may contain model outputs or local
+experiment traces.
+
 Do not add secrets, live endpoint URLs, analytics, or external dependencies to this static artifact.

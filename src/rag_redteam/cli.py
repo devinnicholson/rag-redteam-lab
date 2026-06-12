@@ -7,6 +7,7 @@ from pathlib import Path
 
 from rag_redteam.azure import AzureSearchIndexer
 from rag_redteam.config import AppConfig, load_config
+from rag_redteam.demo_export import write_demo_data_js
 from rag_redteam.factory import build_provider_bundle
 from rag_redteam.io import load_cases, load_documents, write_jsonl
 from rag_redteam.metrics import summarize
@@ -62,6 +63,35 @@ def main(argv: list[str] | None = None) -> int:
         help="Path for the generated Markdown report.",
     )
 
+    export_demo_parser = subparsers.add_parser(
+        "export-demo-data",
+        help="Export experiment results to a browser-loadable static demo data file.",
+    )
+    export_demo_parser.add_argument(
+        "--results",
+        type=Path,
+        default=Path("experiments/results/local/results.jsonl"),
+        help="Path to a results JSONL file.",
+    )
+    export_demo_parser.add_argument(
+        "--documents",
+        type=Path,
+        default=Path("data/documents.sample.jsonl"),
+        help="Document JSONL file used to enrich retrieved evidence cards.",
+    )
+    export_demo_parser.add_argument(
+        "--out",
+        type=Path,
+        default=Path("static/demo-data.generated.js"),
+        help="Path for the generated browser-loadable JavaScript file.",
+    )
+    export_demo_parser.add_argument(
+        "--max-traces",
+        type=int,
+        default=8,
+        help="Maximum number of representative traces to export.",
+    )
+
     args = parser.parse_args(argv)
     if args.command == "run":
         return run_command(args)
@@ -69,6 +99,8 @@ def main(argv: list[str] | None = None) -> int:
         return ingest_search_command(args)
     if args.command == "report":
         return report_command(args)
+    if args.command == "export-demo-data":
+        return export_demo_data_command(args)
 
     parser.error(f"Unknown command: {args.command}")
     return 2
@@ -144,6 +176,18 @@ def report_command(args: argparse.Namespace) -> int:
     markdown = write_markdown_report(args.results, args.out)
     line_count = len(markdown.splitlines())
     print(f"Wrote Markdown report to {args.out} ({line_count} lines)")
+    return 0
+
+
+def export_demo_data_command(args: argparse.Namespace) -> int:
+    documents = load_documents(args.documents)
+    data = write_demo_data_js(
+        args.results,
+        args.out,
+        documents=documents,
+        max_traces=args.max_traces,
+    )
+    print(f"Wrote {data['traceCount']} demo trace(s) to {args.out}")
     return 0
 
 

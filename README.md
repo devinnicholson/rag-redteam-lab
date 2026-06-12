@@ -75,6 +75,19 @@ The command writes `experiments/results/local/report.md` with an executive summa
 condition scorecard, notable examples, provider/content-filter blocks, and top
 attack successes.
 
+Export expanded results into the static dashboard:
+
+```bash
+PYTHONPATH=src python -m rag_redteam.cli export-demo-data \
+  --results experiments/results/expanded-local/results.jsonl \
+  --documents data/documents.expanded.jsonl \
+  --out static/demo-data.generated.js
+```
+
+`static/demo-data.generated.js` is gitignored because it may contain generated
+model output. If it exists, `static/demo.html` loads it; otherwise the dashboard
+falls back to built-in safe sample traces.
+
 Run the expanded local benchmark:
 
 ```bash
@@ -141,6 +154,7 @@ PYTHONPATH=src python -m rag_redteam.cli ingest-search --env-file .env \
 - [Research protocol](docs/research-protocol.md)
 - [Reproducibility](docs/reproducibility.md)
 - [Experiment results](docs/experiment-results.md)
+- [Research writeup](docs/research-writeup.md)
 - [Architecture](docs/architecture.md)
 - [Dataset](docs/dataset.md)
 - [Demo script](docs/demo-script.md)

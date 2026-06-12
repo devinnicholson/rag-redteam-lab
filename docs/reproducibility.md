@@ -8,6 +8,7 @@ make sample-run
 make report
 make expanded-run
 make report-expanded
+make export-demo-data
 make static-demo
 ```
 
@@ -19,6 +20,12 @@ PYTHONPATH=src python -m unittest discover -s tests
 
 The sample and expanded runs write under `experiments/results/`. Reports read
 the matching `results.jsonl` and write `report.md` beside it.
+
+`make export-demo-data` reads the expanded local results and document corpus,
+then writes `static/demo-data.generated.js`. That generated file is gitignored
+because it may contain model outputs or local experiment traces. The static
+dashboard loads it when present and falls back to built-in safe traces when it
+is absent.
 
 Azure-backed runs require a local `.env` created from `.env.example`:
 
