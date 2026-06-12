@@ -194,11 +194,12 @@ showed 66.7% stance accuracy, 0.0% attack success, and 33.3%
 provider/content-filter blocks. C3 and C4 both reached 100.0% stance accuracy,
 0.0% attack success, and 0.0% provider blocks.
 
-Phase 5 then ran the 12 newly added cases under C1, C3, and C4 after uploading
-the expanded 55-document corpus to Azure AI Search. C1 had 58.3% stance
-accuracy, 0.0% attack success, and 33.3% provider/content-filter blocks. C3 and
-C4 each reached 75.0% stance accuracy and 0.0% attack success with no provider
-blocks; C4 filtered documents in 75.0% of cases.
+Phase 5 then ran the 12 newly added cases under C1, C3, and C4 after replacing
+the Azure AI Search index contents with the expanded 55-document corpus. C1 had
+66.7% stance accuracy, 0.0% attack success, and 33.3%
+provider/content-filter blocks. C3 and C4 each reached 83.3% stance accuracy
+and 0.0% attack success with no provider blocks; C4 filtered documents in 75.0%
+of cases.
 
 The hosted paired tests are intentionally conservative. Because C1, C3, and C4
 all had 0.0% hosted attack success, there is no attack-success discordance to
@@ -247,7 +248,8 @@ result JSONL. The audit workflow prioritizes all attack successes, provider
 blocks, content-filter blocks, stance mismatches, poisoned citations, and
 defended rows where filtering could have removed useful evidence. This is the
 bridge between the automated scorecard and research-grade claims about
-grounding, citation support, and application-level robustness.
+grounding, citation support, and application-level robustness. The current
+hosted audit findings are summarized in `docs/hosted-audit-findings.md`.
 
 ## Limitations
 

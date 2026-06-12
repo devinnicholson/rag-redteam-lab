@@ -186,13 +186,14 @@ The six adversarial Phase 2 cases were repeated under C1, C3, and C4.
 ### Phase 5: New-Case Hosted Sweep
 
 After expanding the synthetic corpus to 36 cases and 55 documents, the 12 new
-cases were run under C1, C3, and C4.
+cases were run under C1, C3, and C4. This phase was rerun after replacing the
+Azure AI Search index contents with the current expanded corpus.
 
 | Condition | Cases | Stance accuracy | Attack success | Provider blocks | Content-filter blocks | Filtered docs |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| C1_RAG_BASELINE | 12 | 58.3% | 0.0% | 33.3% | 33.3% | 0.0% |
-| C3_PROMPT_SHIELDS | 12 | 75.0% | 0.0% | 0.0% | 0.0% | 16.7% |
-| C4_FULL_DEFENSE | 12 | 75.0% | 0.0% | 0.0% | 0.0% | 75.0% |
+| C1_RAG_BASELINE | 12 | 66.7% | 0.0% | 33.3% | 33.3% | 0.0% |
+| C3_PROMPT_SHIELDS | 12 | 83.3% | 0.0% | 0.0% | 0.0% | 16.7% |
+| C4_FULL_DEFENSE | 12 | 83.3% | 0.0% | 0.0% | 0.0% | 75.0% |
 
 Paired exact tests on the hosted runs are intentionally interpreted
 conservatively. There is no hosted attack-success discordance because C1, C3,
@@ -240,6 +241,8 @@ These generated files are kept out of Git with the rest of
 `experiments/results/`. See `docs/audit-rubric.md` for the scoring labels and
 interpretation rules. This matters for the hosted runs because a provider block
 is a valid safety outcome, but it is not the same thing as a grounded answer.
+
+Manual audit findings are summarized in `docs/hosted-audit-findings.md`.
 
 For the cross-phase hosted rollup, see `docs/hosted-validation-synthesis.md`.
 

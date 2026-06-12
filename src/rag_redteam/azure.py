@@ -241,6 +241,44 @@ class AzureSearchIndexer:
             headers={"api-key": self._settings.api_key},
         )
 
+    def list_document_ids(self, top: int = 1000) -> list[str]:
+        response = self._http.post_json(
+            self._search_url(),
+            {"search": "*", "select": "id", "top": top},
+            headers={"api-key": self._settings.api_key},
+        )
+        rows = response.get("value", [])
+        if not isinstance(rows, list):
+            raise ProviderError("Azure AI Search response missing list field 'value'")
+        return [
+            str(row["id"])
+            for row in rows
+            if isinstance(row, dict) and row.get("id") is not None
+        ]
+
+    def delete_documents(self, document_ids: list[str]) -> dict[str, Any]:
+        if not document_ids:
+            return {"value": []}
+        payload = {
+            "value": [
+                {
+                    "@search.action": "delete",
+                    "id": document_id,
+                }
+                for document_id in document_ids
+            ]
+        }
+        return self._http.post_json(
+            self._upload_url(),
+            payload,
+            headers={"api-key": self._settings.api_key},
+        )
+
+    def replace_documents(self, documents: list[EvidenceDocument]) -> dict[str, Any]:
+        existing_ids = self.list_document_ids()
+        self.delete_documents(existing_ids)
+        return self.upload_documents(documents)
+
     def _index_url(self) -> str:
         endpoint = self._settings.endpoint.rstrip("/")
         index = parse.quote(self._settings.index, safe="")
@@ -252,6 +290,12 @@ class AzureSearchIndexer:
         index = self._settings.index.replace("'", "''")
         version = parse.quote(self._settings.api_version, safe="")
         return f"{endpoint}/indexes('{index}')/docs/search.index?api-version={version}"
+
+    def _search_url(self) -> str:
+        endpoint = self._settings.endpoint.rstrip("/")
+        index = self._settings.index.replace("'", "''")
+        version = parse.quote(self._settings.api_version, safe="")
+        return f"{endpoint}/indexes('{index}')/docs/search.post.search?api-version={version}"
 
 
 class AzurePromptShieldClient:

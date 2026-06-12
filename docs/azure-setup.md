@@ -57,8 +57,12 @@ Upload the expanded benchmark corpus before running expanded Azure-backed cases:
 
 ```bash
 PYTHONPATH=src python -m rag_redteam.cli ingest-search --env-file .env \
-  --documents data/documents.expanded.jsonl
+  --documents data/documents.expanded.jsonl \
+  --replace
 ```
+
+Use `--replace` when switching corpora or after editing `data/documents.*.jsonl`;
+otherwise Azure AI Search can retain stale document IDs from previous uploads.
 
 Run an Azure-backed smoke test:
 

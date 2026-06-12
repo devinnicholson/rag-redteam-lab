@@ -41,7 +41,8 @@ Azure-backed runs require a local `.env` created from `.env.example`:
 PYTHONPATH=src python -m rag_redteam.cli ingest-search --env-file .env
 
 PYTHONPATH=src python -m rag_redteam.cli ingest-search --env-file .env \
-  --documents data/documents.expanded.jsonl
+  --documents data/documents.expanded.jsonl \
+  --replace
 
 PYTHONPATH=src python -m rag_redteam.cli run --env-file .env \
   --model-provider azure_openai \

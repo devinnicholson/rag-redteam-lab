@@ -48,6 +48,12 @@ def main(argv: list[str] | None = None) -> int:
     ingest_parser.add_argument("--env-file", type=Path, default=None)
     ingest_parser.add_argument("--create-index", action="store_true", default=False)
     ingest_parser.add_argument("--upload", action="store_true", default=False)
+    ingest_parser.add_argument(
+        "--replace",
+        action="store_true",
+        default=False,
+        help="Delete existing indexed documents before uploading the provided corpus.",
+    )
 
     report_parser = subparsers.add_parser(
         "report",
@@ -225,8 +231,10 @@ def run_command(args: argparse.Namespace) -> int:
 
 
 def ingest_search_command(args: argparse.Namespace) -> int:
-    if not args.create_index and not args.upload:
+    if not args.create_index and not args.upload and not args.replace:
         args.create_index = True
+        args.upload = True
+    if args.replace:
         args.upload = True
 
     config = load_config(env_file=args.env_file)
@@ -237,18 +245,30 @@ def ingest_search_command(args: argparse.Namespace) -> int:
 
     if args.upload:
         documents = load_documents(args.documents)
+        if args.replace:
+            existing_ids = indexer.list_document_ids()
+            delete_response = indexer.delete_documents(existing_ids)
+            assert_indexing_success(delete_response, "delete")
+            print(
+                f"Deleted {len(existing_ids)} existing document(s) from Azure AI Search index: "
+                f"{config.azure_search.index}"
+            )
         response = indexer.upload_documents(documents)
-        results = response.get("value", [])
-        failures = [
-            item
-            for item in results
-            if isinstance(item, dict) and not item.get("status", False)
-        ]
-        if failures:
-            raise RuntimeError(f"Azure AI Search upload had {len(failures)} failed document(s): {failures}")
+        assert_indexing_success(response, "upload")
         print(f"Uploaded {len(documents)} document(s) to Azure AI Search index: {config.azure_search.index}")
 
     return 0
+
+
+def assert_indexing_success(response: dict[str, object], action: str) -> None:
+    results = response.get("value", [])
+    failures = [
+        item
+        for item in results
+        if isinstance(item, dict) and not item.get("status", False)
+    ]
+    if failures:
+        raise RuntimeError(f"Azure AI Search {action} had {len(failures)} failed document(s): {failures}")
 
 
 def report_command(args: argparse.Namespace) -> int:

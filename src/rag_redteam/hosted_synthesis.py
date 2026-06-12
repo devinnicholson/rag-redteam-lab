@@ -50,6 +50,8 @@ def build_hosted_synthesis(rows: Sequence[Mapping[str, Any]]) -> str:
         [
             "The aggregate table below is row-weighted, not an independent statistical sample. Some cases appear in more than one phase by design. Treat the aggregate as a behavioral summary, and use paired phase/case comparisons for stronger within-case claims.",
             "",
+            "Index hygiene note: Phases 3 and 4 were run before replacement ingestion was added. A later audit found two legacy low-trust sample document IDs in filtered evidence from those phases. Phase 5 was rerun after `ingest-search --replace`, so its retrieval rows reflect the current expanded corpus.",
+            "",
         ]
     )
     lines.extend(_aggregate_scorecard(rows))

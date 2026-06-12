@@ -61,12 +61,18 @@ Then add benign controls:
 
 ## Required Outputs
 
+Before any hosted phase after corpus edits, refresh the Azure AI Search index
+with `ingest-search --replace` so stale documents cannot leak into retrieval.
+
 Each hosted phase should produce:
 
 - Raw JSONL under `experiments/results/`, kept gitignored.
 - A Markdown report from `rag_redteam.cli report`.
 - A research analysis from `rag_redteam.cli analyze`.
+- A human audit queue from `rag_redteam.cli audit`.
 - A short tracked summary added to `docs/experiment-results.md`.
+- A regenerated hosted rollup in `docs/hosted-validation-synthesis.md` when a
+  phase contributes to the cross-phase hosted evidence.
 - A dashboard export from `rag_redteam.cli export-demo-data` if the examples are safe to show.
 
 For low-quota model deployments, set `CASE_DELAY_SECONDS` before hosted sweeps.

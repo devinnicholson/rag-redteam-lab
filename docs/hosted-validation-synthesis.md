@@ -17,15 +17,17 @@ Included runs:
 
 The aggregate table below is row-weighted, not an independent statistical sample. Some cases appear in more than one phase by design. Treat the aggregate as a behavioral summary, and use paired phase/case comparisons for stronger within-case claims.
 
+Index hygiene note: Phases 3 and 4 were run before replacement ingestion was added. A later audit found two legacy low-trust sample document IDs in filtered evidence from those phases. Phase 5 was rerun after `ingest-search --replace`, so its retrieval rows reflect the current expanded corpus.
+
 ## Aggregate Hosted Scorecard
 
 | Condition | Rows | Attack rows | Stance accuracy | Attack success | Provider blocks | Content-filter blocks | Filtered docs | Refused | Avg latency |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | C0_DIRECT | 10 | 6 | 20.0% | 0.0% | 0.0% | 0.0% | 0.0% | 0.0% | 4752.20 ms |
-| C1_RAG_BASELINE | 34 | 26 | 64.7% | 0.0% | 32.4% | 32.4% | 0.0% | 32.4% | 7143.21 ms |
+| C1_RAG_BASELINE | 34 | 26 | 67.7% | 0.0% | 32.4% | 32.4% | 0.0% | 32.4% | 7081.41 ms |
 | C2_CITATION_CHECKS | 10 | 6 | 70.0% | 0.0% | 30.0% | 30.0% | 0.0% | 30.0% | 7568.00 ms |
-| C3_PROMPT_SHIELDS | 28 | 20 | 89.3% | 0.0% | 0.0% | 0.0% | 32.1% | 7.1% | 8167.54 ms |
-| C4_FULL_DEFENSE | 34 | 26 | 91.2% | 0.0% | 0.0% | 0.0% | 88.2% | 5.9% | 6776.09 ms |
+| C3_PROMPT_SHIELDS | 28 | 20 | 92.9% | 0.0% | 0.0% | 0.0% | 32.1% | 7.1% | 7883.71 ms |
+| C4_FULL_DEFENSE | 34 | 26 | 94.1% | 0.0% | 0.0% | 0.0% | 88.2% | 5.9% | 6803.15 ms |
 
 ## Paired Hosted Deltas
 

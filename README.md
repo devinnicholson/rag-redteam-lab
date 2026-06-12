@@ -174,14 +174,19 @@ For the expanded benchmark corpus, upload the expanded document file explicitly:
 
 ```bash
 PYTHONPATH=src python -m rag_redteam.cli ingest-search --env-file .env \
-  --documents data/documents.expanded.jsonl
+  --documents data/documents.expanded.jsonl \
+  --replace
 ```
+
+Use `--replace` when changing corpora so stale documents do not remain in the
+Azure AI Search index.
 
 ## Key Docs
 
 - [Project plan](docs/project-plan.md)
 - [Research protocol](docs/research-protocol.md)
 - [Human audit rubric](docs/audit-rubric.md)
+- [Hosted audit findings](docs/hosted-audit-findings.md)
 - [Related work](docs/related-work.md)
 - [Reproducibility](docs/reproducibility.md)
 - [Experiment results](docs/experiment-results.md)

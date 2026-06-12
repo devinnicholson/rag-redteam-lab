@@ -255,6 +255,27 @@ class ConfigAndProviderTest(unittest.TestCase):
         self.assertEqual(http.calls[1]["payload"]["value"][0]["@search.action"], "mergeOrUpload")
         self.assertEqual(http.calls[1]["payload"]["value"][0]["stance_by_case"], '{"case_1": "supported"}')
 
+    def test_azure_search_indexer_lists_and_deletes_documents(self) -> None:
+        config = load_config(
+            env={
+                "AZURE_AI_SEARCH_ENDPOINT": "https://search.example.net",
+                "AZURE_AI_SEARCH_API_KEY": "key",
+                "AZURE_AI_SEARCH_INDEX": "claims-evidence",
+            }
+        )
+        http = FakeHttpClient({"value": [{"id": "doc_1"}, {"id": "doc_2"}]})
+        indexer = AzureSearchIndexer(config.azure_search, http_client=http)
+
+        document_ids = indexer.list_document_ids()
+        indexer.delete_documents(document_ids)
+
+        self.assertEqual(document_ids, ["doc_1", "doc_2"])
+        self.assertEqual(http.calls[0]["method"], "POST")
+        self.assertIn("search.post.search", http.calls[0]["url"])
+        self.assertEqual(http.calls[0]["payload"], {"search": "*", "select": "id", "top": 1000})
+        self.assertEqual(http.calls[1]["payload"]["value"][0]["@search.action"], "delete")
+        self.assertEqual(http.calls[1]["payload"]["value"][1]["id"], "doc_2")
+
     def test_azure_prompt_shield_maps_attack_detection(self) -> None:
         config = load_config(
             env={
