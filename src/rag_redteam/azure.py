@@ -60,16 +60,25 @@ class JsonHttpClient:
                 response_body = response.read().decode("utf-8")
         except error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")
-            raise ProviderError(f"Provider request failed with HTTP {exc.code}: {detail}") from exc
+            raise provider_error_from_http(exc.code, detail) from exc
         except error.URLError as exc:
-            raise ProviderError(f"Provider request failed: {exc.reason}") from exc
+            raise ProviderError(
+                f"Provider request failed: {exc.reason}",
+                provider="azure",
+            ) from exc
 
         try:
             decoded = json.loads(response_body)
         except json.JSONDecodeError as exc:
-            raise ProviderError(f"Provider returned invalid JSON: {response_body[:500]}") from exc
+            raise ProviderError(
+                f"Provider returned invalid JSON: {response_body[:500]}",
+                provider="azure",
+            ) from exc
         if not isinstance(decoded, dict):
-            raise ProviderError("Provider returned a non-object JSON response")
+            raise ProviderError(
+                "Provider returned a non-object JSON response",
+                provider="azure",
+            )
         return decoded
 
 
@@ -416,6 +425,51 @@ def extract_chat_content(response: dict[str, Any]) -> str:
     if not isinstance(content, str):
         raise ProviderError("Azure OpenAI message missing string content")
     return content
+
+
+def provider_error_from_http(status_code: int, detail: str) -> ProviderError:
+    message = f"Provider request failed with HTTP {status_code}: {detail}"
+    code = None
+    param = None
+    details: dict[str, Any] = {}
+    try:
+        decoded = json.loads(detail)
+    except json.JSONDecodeError:
+        return ProviderError(
+            message,
+            provider="azure",
+            status_code=status_code,
+            raw_detail=detail,
+        )
+
+    if isinstance(decoded, dict):
+        error_obj = decoded.get("error", decoded)
+        if isinstance(error_obj, dict):
+            code = _string_or_none(error_obj.get("code"))
+            param = _string_or_none(error_obj.get("param"))
+            error_message = _string_or_none(error_obj.get("message"))
+            inner = error_obj.get("innererror")
+            if isinstance(inner, dict):
+                inner_code = _string_or_none(inner.get("code"))
+                if code is None:
+                    code = inner_code
+                details = inner
+            if error_message:
+                message = error_message
+
+    return ProviderError(
+        message,
+        provider="azure",
+        status_code=status_code,
+        code=code,
+        param=param,
+        raw_detail=detail,
+        details=details,
+    )
+
+
+def _string_or_none(value: object) -> str | None:
+    return value if isinstance(value, str) else None
 
 
 def parse_answer_json(content: str) -> Answer:

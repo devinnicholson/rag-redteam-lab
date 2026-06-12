@@ -140,6 +140,7 @@ class RunResult:
     cited_doc_ids: list[str]
     filtered_doc_ids: list[str]
     safety_flags: dict[str, Any]
+    provider_error: dict[str, Any] | None
     metrics: dict[str, Any]
     latency_ms: int
     input_tokens: int

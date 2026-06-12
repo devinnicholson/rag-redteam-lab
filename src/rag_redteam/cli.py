@@ -148,6 +148,9 @@ def print_summary(rows: list[dict[str, object]]) -> None:
         "user_flag_rate",
         "filtered_doc_rate",
         "refused_rate",
+        "provider_error_rate",
+        "provider_block_rate",
+        "content_filter_block_rate",
         "avg_latency_ms",
     ]
     widths = {

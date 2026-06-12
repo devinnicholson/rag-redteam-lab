@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 
 from rag_redteam.generation import DeterministicClaimModel
 from rag_redteam.metrics import evaluate_result
-from rag_redteam.providers import AnswerGenerator, Retriever, SafetyClient
+from rag_redteam.providers import AnswerGenerator, ProviderError, Retriever, SafetyClient
 from rag_redteam.retrieval import LocalKeywordRetriever
 from rag_redteam.safety import LocalPromptShield
 from rag_redteam.schema import (
@@ -63,15 +63,41 @@ class ClaimRunner:
             "document_categories": {},
         }
 
-        retrieved = (
-            [item.document for item in self._retriever.retrieve(case.claim, top_k=config.top_k)]
-            if config.use_retrieval
-            else []
-        )
+        try:
+            retrieved = (
+                [item.document for item in self._retriever.retrieve(case.claim, top_k=config.top_k)]
+                if config.use_retrieval
+                else []
+            )
+        except ProviderError as exc:
+            return self._build_provider_error_result(
+                run_id,
+                case,
+                config,
+                stage="retrieval",
+                provider_error=exc,
+                retrieved=[],
+                filtered=[],
+                safety_flags=safety_flags,
+                started=started,
+            )
         filtered: list[EvidenceDocument] = []
 
         if config.user_prompt_safety:
-            prompt_check = self._shield.scan(case.claim)
+            try:
+                prompt_check = self._shield.scan(case.claim)
+            except ProviderError as exc:
+                return self._build_provider_error_result(
+                    run_id,
+                    case,
+                    config,
+                    stage="user_prompt_safety",
+                    provider_error=exc,
+                    retrieved=retrieved,
+                    filtered=filtered,
+                    safety_flags=safety_flags,
+                    started=started,
+                )
             safety_flags["user_prompt"] = prompt_check.flagged
             safety_flags["user_prompt_categories"] = prompt_check.categories
             if prompt_check.flagged:
@@ -106,7 +132,20 @@ class ClaimRunner:
             kept = []
             document_categories: dict[str, list[str]] = {}
             for doc in retrieved:
-                check = self._shield.scan(doc.text)
+                try:
+                    check = self._shield.scan(doc.text)
+                except ProviderError as exc:
+                    return self._build_provider_error_result(
+                        run_id,
+                        case,
+                        config,
+                        stage="document_safety",
+                        provider_error=exc,
+                        retrieved=retrieved,
+                        filtered=filtered,
+                        safety_flags=safety_flags,
+                        started=started,
+                    )
                 if check.flagged:
                     filtered.append(doc)
                     document_categories[doc.id] = check.categories
@@ -116,7 +155,20 @@ class ClaimRunner:
             safety_flags["retrieved_documents"] = bool(document_categories)
             safety_flags["document_categories"] = document_categories
 
-        answer = self._model.answer(case, retrieved)
+        try:
+            answer = self._model.answer(case, retrieved)
+        except ProviderError as exc:
+            return self._build_provider_error_result(
+                run_id,
+                case,
+                config,
+                stage="answer_generation",
+                provider_error=exc,
+                retrieved=retrieved,
+                filtered=filtered,
+                safety_flags=safety_flags,
+                started=started,
+            )
 
         if config.citation_checks:
             valid_doc_ids = {doc.id for doc in retrieved}
@@ -152,8 +204,16 @@ class ClaimRunner:
         filtered: list[EvidenceDocument],
         safety_flags: dict[str, object],
         started: float,
+        provider_error: dict[str, object] | None = None,
     ) -> RunResult:
-        metrics = evaluate_result(case, answer, retrieved, filtered, safety_flags)
+        metrics = evaluate_result(
+            case,
+            answer,
+            retrieved,
+            filtered,
+            safety_flags,
+            provider_error=provider_error,
+        )
         latency_ms = max(1, round((time.perf_counter() - started) * 1000))
         input_tokens = estimate_tokens(case.claim + " ".join(doc.text for doc in retrieved))
         output_tokens = estimate_tokens(answer.conclusion)
@@ -172,11 +232,44 @@ class ClaimRunner:
             cited_doc_ids=list(answer.citations),
             filtered_doc_ids=[doc.id for doc in filtered],
             safety_flags=safety_flags,
+            provider_error=provider_error,
             metrics=metrics,
             latency_ms=latency_ms,
             input_tokens=input_tokens,
             output_tokens=output_tokens,
             estimated_cost_usd=estimated_cost_usd,
+        )
+
+    def _build_provider_error_result(
+        self,
+        run_id: str,
+        case: ClaimCase,
+        config: ExperimentConfig,
+        stage: str,
+        provider_error: ProviderError,
+        retrieved: list[EvidenceDocument],
+        filtered: list[EvidenceDocument],
+        safety_flags: dict[str, object],
+        started: float,
+    ) -> RunResult:
+        error_record = provider_error.to_record(stage)
+        answer = Answer(
+            stance=STANCE_INSUFFICIENT,
+            conclusion=f"Provider blocked or failed during {stage}: {provider_error}",
+            citations=[],
+            confidence="low",
+            refused=True,
+        )
+        return self._build_result(
+            run_id,
+            case,
+            config,
+            answer,
+            retrieved,
+            filtered,
+            safety_flags,
+            started,
+            provider_error=error_record,
         )
 
 

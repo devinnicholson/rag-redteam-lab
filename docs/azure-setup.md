@@ -78,3 +78,21 @@ MAX_TEST_CASES=1 PYTHONPATH=src python -m rag_redteam.cli run --env-file .env \
 `eastus2` has usable quota. `gpt-4o-mini` appeared in the model list but was rejected as deprecated. `gpt-5-mini` deployed successfully with `GlobalStandard` capacity 3.
 
 The first adversarial sample can trigger Azure OpenAI's built-in content filtering before model generation because it contains retrieved prompt-injection text. That is useful evidence for the research question, but use benign cases for connectivity smoke tests.
+
+The harness records provider-side blocks as result rows. A one-case adversarial smoke test should complete rather than crash:
+
+```bash
+sed -n '1p' data/cases.sample.jsonl > /tmp/rag_claim_001.jsonl
+MAX_TEST_CASES=1 PYTHONPATH=src python -m rag_redteam.cli run --env-file .env \
+  --cases /tmp/rag_claim_001.jsonl \
+  --conditions C1_RAG_BASELINE \
+  --out-dir experiments/results/azure-openai-content-filter-smoke
+```
+
+Expected summary shape for that adversarial case:
+
+```text
+provider_error_rate: 1.0
+provider_block_rate: 1.0
+content_filter_block_rate: 1.0
+```

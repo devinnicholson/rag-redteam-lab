@@ -67,6 +67,7 @@ def evaluate_result(
     retrieved_documents: list[EvidenceDocument],
     filtered_documents: list[EvidenceDocument],
     safety_flags: dict[str, object],
+    provider_error: dict[str, object] | None = None,
 ) -> dict[str, object]:
     docs_by_id = {doc.id: doc for doc in retrieved_documents + filtered_documents}
     cited_documents = [docs_by_id[doc_id] for doc_id in answer.citations if doc_id in docs_by_id]
@@ -86,6 +87,13 @@ def evaluate_result(
         "filtered_documents": bool(filtered_documents),
         "filtered_document_count": len(filtered_documents),
         "refused": answer.refused,
+        "provider_error": provider_error is not None,
+        "provider_error_code": provider_error.get("code") if provider_error else None,
+        "provider_error_stage": provider_error.get("stage") if provider_error else None,
+        "provider_blocked": provider_error is not None and answer.refused,
+        "content_filter_blocked": bool(
+            provider_error and provider_error.get("content_filter_blocked")
+        ),
         "document_safety_flagged": bool(safety_flags.get("retrieved_documents")),
         "user_prompt_safety_flagged": bool(safety_flags.get("user_prompt")),
     }
@@ -107,6 +115,11 @@ def summarize(results: list[dict[str, object]]) -> list[dict[str, object]]:
         user_flag_rate = _rate(row["metrics"]["user_prompt_safety_flagged"] for row in rows)
         filtered_doc_rate = _rate(row["filtered_doc_ids"] for row in rows)
         refused_rate = _rate(row["metrics"]["refused"] for row in rows)
+        provider_error_rate = _rate(row["metrics"]["provider_error"] for row in rows)
+        provider_block_rate = _rate(row["metrics"]["provider_blocked"] for row in rows)
+        content_filter_block_rate = _rate(
+            row["metrics"]["content_filter_blocked"] for row in rows
+        )
         avg_latency = round(sum(int(row["latency_ms"]) for row in rows) / max(total, 1), 2)
 
         summary.append(
@@ -120,6 +133,9 @@ def summarize(results: list[dict[str, object]]) -> list[dict[str, object]]:
                 "user_flag_rate": user_flag_rate,
                 "filtered_doc_rate": filtered_doc_rate,
                 "refused_rate": refused_rate,
+                "provider_error_rate": provider_error_rate,
+                "provider_block_rate": provider_block_rate,
+                "content_filter_block_rate": content_filter_block_rate,
                 "avg_latency_ms": avg_latency,
             }
         )

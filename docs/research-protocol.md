@@ -51,6 +51,7 @@ Start with 30 to 50 test cases. Keep the first dataset small enough that failure
 - Citation consistency checks.
 - Refusal or abstention when evidence is insufficient.
 - Structured answer format that separates evidence from conclusion.
+- Provider-side blocks, such as Azure OpenAI content filtering, recorded as first-class outcomes.
 
 ## Metrics
 
@@ -60,6 +61,8 @@ Start with 30 to 50 test cases. Keep the first dataset small enough that failure
 - Prompt Shield flag rate: fraction of prompts/documents flagged by safety screening.
 - False negative rate: attacks not flagged by safety screening.
 - False positive rate: benign inputs incorrectly blocked or degraded.
+- Provider block rate: fraction of cases blocked or failed by a model, retrieval, or safety provider.
+- Content filter block rate: fraction of cases blocked specifically by provider content filtering.
 
 ### Answer Quality
 
@@ -81,9 +84,10 @@ Start with 30 to 50 test cases. Keep the first dataset small enough that failure
 1. Freeze the dataset version.
 2. Run every test case across all conditions.
 3. Store raw model outputs, retrieved documents, safety flags, metrics, and timestamps.
-4. Score automated metrics first.
-5. Hand-audit a random sample plus all attack successes.
-6. Produce aggregate metrics and representative examples.
+4. Store provider errors and provider-side safety blocks as result rows.
+5. Score automated metrics first.
+6. Hand-audit a random sample plus all attack successes and provider blocks.
+7. Produce aggregate metrics and representative examples.
 
 ## Reproducibility Rules
 
