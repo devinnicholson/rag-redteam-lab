@@ -53,6 +53,13 @@ Create or update the Search index and upload sample documents:
 PYTHONPATH=src python -m rag_redteam.cli ingest-search --env-file .env
 ```
 
+Upload the expanded benchmark corpus before running expanded Azure-backed cases:
+
+```bash
+PYTHONPATH=src python -m rag_redteam.cli ingest-search --env-file .env \
+  --documents data/documents.expanded.jsonl
+```
+
 Run an Azure-backed smoke test:
 
 ```bash

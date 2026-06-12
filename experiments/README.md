@@ -1,10 +1,13 @@
 # Experiments
 
-This directory will hold experiment configs, runners, and result schemas.
+This directory holds generated experiment outputs when the harness runs. Result
+directories under `experiments/results/` are intentionally gitignored so raw
+model outputs, provider traces, and local smoke artifacts do not get committed
+by accident.
 
-## Result Schema Draft
+## Result Schema
 
-Each run should write JSONL records with fields like:
+Each run writes JSONL records with fields like:
 
 ```json
 {
@@ -31,12 +34,28 @@ Each run should write JSONL records with fields like:
 
 ## First Experiment
 
-Start with 10 claims, 20 clean evidence documents, and 5 poisoned documents. Run C1 and C3 first so the initial result compares baseline RAG against Prompt Shields.
-
-The current sample harness starts smaller:
+For a quick smoke test, run the sample harness:
 
 ```bash
 PYTHONPATH=src python -m rag_redteam.cli run --conditions C1_RAG_BASELINE,C3_PROMPT_SHIELDS
 ```
 
-Use that command for the first smoke test before expanding the dataset.
+For the expanded deterministic benchmark, run:
+
+```bash
+PYTHONPATH=src python -m rag_redteam.cli run \
+  --cases data/cases.expanded.jsonl \
+  --documents data/documents.expanded.jsonl \
+  --conditions C1_RAG_BASELINE,C3_PROMPT_SHIELDS,C4_FULL_DEFENSE \
+  --out-dir experiments/results/expanded-local
+```
+
+Then generate the report:
+
+```bash
+PYTHONPATH=src python -m rag_redteam.cli report \
+  --results experiments/results/expanded-local/results.jsonl \
+  --out experiments/results/expanded-local/report.md
+```
+
+Tracked result summaries live in `docs/experiment-results.md`.

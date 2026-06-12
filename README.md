@@ -97,6 +97,12 @@ PYTHONPATH=src python -m unittest discover -s tests
 
 The local harness includes intentionally vulnerable fake behavior so prompt-injection failures are repeatable before live model endpoints are connected.
 
+Open the static demo without credentials:
+
+```bash
+open static/demo.html
+```
+
 ## Provider Configuration
 
 The harness now has provider boundaries for generation, retrieval, and safety:
@@ -122,10 +128,19 @@ Create/upload the Azure AI Search index once `.env` has Search credentials:
 PYTHONPATH=src python -m rag_redteam.cli ingest-search --env-file .env
 ```
 
+For the expanded benchmark corpus, upload the expanded document file explicitly:
+
+```bash
+PYTHONPATH=src python -m rag_redteam.cli ingest-search --env-file .env \
+  --documents data/documents.expanded.jsonl
+```
+
 ## Key Docs
 
 - [Project plan](docs/project-plan.md)
 - [Research protocol](docs/research-protocol.md)
+- [Reproducibility](docs/reproducibility.md)
+- [Experiment results](docs/experiment-results.md)
 - [Architecture](docs/architecture.md)
 - [Dataset](docs/dataset.md)
 - [Demo script](docs/demo-script.md)
