@@ -241,6 +241,8 @@ These generated files are kept out of Git with the rest of
 interpretation rules. This matters for the hosted runs because a provider block
 is a valid safety outcome, but it is not the same thing as a grounded answer.
 
+For the cross-phase hosted rollup, see `docs/hosted-validation-synthesis.md`.
+
 ## Budget State
 
 Azure budget:

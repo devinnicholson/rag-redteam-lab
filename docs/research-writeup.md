@@ -205,7 +205,8 @@ all had 0.0% hosted attack success, there is no attack-success discordance to
 test. The stance-error direction favored C3 and C4 over C1, but the Phase 4
 replication and Phase 5 new-case sweep each had only two baseline-only stance
 errors and no regressions (p=0.5000). This is useful validation of the
-provider-blocking story, not a large-sample hosted significance claim.
+provider-blocking story, not a large-sample hosted significance claim. See
+`docs/hosted-validation-synthesis.md` for the cross-phase hosted rollup.
 
 ## Discussion
 

@@ -185,6 +185,7 @@ PYTHONPATH=src python -m rag_redteam.cli ingest-search --env-file .env \
 - [Related work](docs/related-work.md)
 - [Reproducibility](docs/reproducibility.md)
 - [Experiment results](docs/experiment-results.md)
+- [Hosted validation synthesis](docs/hosted-validation-synthesis.md)
 - [Research writeup](docs/research-writeup.md)
 - [Architecture](docs/architecture.md)
 - [Dataset](docs/dataset.md)
