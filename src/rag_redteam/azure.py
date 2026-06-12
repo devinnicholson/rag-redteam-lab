@@ -67,6 +67,9 @@ class JsonHttpClient:
                 provider="azure",
             ) from exc
 
+        if not response_body.strip():
+            return {}
+
         try:
             decoded = json.loads(response_body)
         except json.JSONDecodeError as exc:

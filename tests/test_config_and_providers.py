@@ -4,6 +4,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -13,6 +14,7 @@ from rag_redteam.azure import (
     AzureSearchIndexer,
     AzureOpenAIAnswerGenerator,
     AzurePromptShieldClient,
+    JsonHttpClient,
     document_from_search_row,
 )
 from rag_redteam.config import load_config
@@ -274,6 +276,26 @@ class ConfigAndProviderTest(unittest.TestCase):
 
         with self.assertRaises(MissingProviderConfig):
             AzureOpenAIAnswerGenerator(config.azure_openai)
+
+    def test_json_http_client_accepts_empty_success_body(self) -> None:
+        class EmptyResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+            def read(self):
+                return b""
+
+        with patch("rag_redteam.azure.request.urlopen", return_value=EmptyResponse()):
+            response = JsonHttpClient().put_json(
+                "https://example.test/indexes/foo",
+                {"name": "foo"},
+                headers={"api-key": "key"},
+            )
+
+        self.assertEqual(response, {})
 
     def test_document_from_search_row_defaults_missing_optional_fields(self) -> None:
         document = document_from_search_row(

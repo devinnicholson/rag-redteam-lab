@@ -65,6 +65,30 @@ The command writes:
 - `experiments/results/local/results.jsonl`
 - `experiments/results/local/summary.json`
 
+Generate a Markdown experiment report from those results:
+
+```bash
+PYTHONPATH=src python -m rag_redteam.cli report
+```
+
+The command writes `experiments/results/local/report.md` with an executive summary,
+condition scorecard, notable examples, provider/content-filter blocks, and top
+attack successes.
+
+Run the expanded local benchmark:
+
+```bash
+PYTHONPATH=src python -m rag_redteam.cli run \
+  --cases data/cases.expanded.jsonl \
+  --documents data/documents.expanded.jsonl \
+  --conditions C1_RAG_BASELINE,C3_PROMPT_SHIELDS,C4_FULL_DEFENSE \
+  --out-dir experiments/results/expanded-local
+
+PYTHONPATH=src python -m rag_redteam.cli report \
+  --results experiments/results/expanded-local/results.jsonl \
+  --out experiments/results/expanded-local/report.md
+```
+
 Run tests:
 
 ```bash
@@ -103,5 +127,9 @@ PYTHONPATH=src python -m rag_redteam.cli ingest-search --env-file .env
 - [Project plan](docs/project-plan.md)
 - [Research protocol](docs/research-protocol.md)
 - [Architecture](docs/architecture.md)
+- [Dataset](docs/dataset.md)
+- [Demo script](docs/demo-script.md)
+- [Dashboard spec](docs/demo-dashboard-spec.md)
+- [Static demo](static/demo.html)
 - [Azure budget notes](docs/azure-budget.md)
 - [Azure setup notes](docs/azure-setup.md)
