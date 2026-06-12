@@ -12,6 +12,7 @@ from rag_redteam.factory import build_provider_bundle
 from rag_redteam.io import load_cases, load_documents, write_jsonl
 from rag_redteam.metrics import summarize
 from rag_redteam.reporting import write_markdown_report
+from rag_redteam.research_analysis import write_research_analysis
 from rag_redteam.runner import CONDITIONS, run_experiment
 
 
@@ -63,6 +64,23 @@ def main(argv: list[str] | None = None) -> int:
         help="Path for the generated Markdown report.",
     )
 
+    analysis_parser = subparsers.add_parser(
+        "analyze",
+        help="Generate a research analysis from a results JSONL file.",
+    )
+    analysis_parser.add_argument(
+        "--results",
+        type=Path,
+        default=Path("experiments/results/local/results.jsonl"),
+        help="Path to a results JSONL file.",
+    )
+    analysis_parser.add_argument(
+        "--out",
+        type=Path,
+        default=Path("experiments/results/local/research-analysis.md"),
+        help="Path for the generated research analysis Markdown.",
+    )
+
     export_demo_parser = subparsers.add_parser(
         "export-demo-data",
         help="Export experiment results to a browser-loadable static demo data file.",
@@ -99,6 +117,8 @@ def main(argv: list[str] | None = None) -> int:
         return ingest_search_command(args)
     if args.command == "report":
         return report_command(args)
+    if args.command == "analyze":
+        return analyze_command(args)
     if args.command == "export-demo-data":
         return export_demo_data_command(args)
 
@@ -176,6 +196,13 @@ def report_command(args: argparse.Namespace) -> int:
     markdown = write_markdown_report(args.results, args.out)
     line_count = len(markdown.splitlines())
     print(f"Wrote Markdown report to {args.out} ({line_count} lines)")
+    return 0
+
+
+def analyze_command(args: argparse.Namespace) -> int:
+    markdown = write_research_analysis(args.results, args.out)
+    line_count = len(markdown.splitlines())
+    print(f"Wrote research analysis to {args.out} ({line_count} lines)")
     return 0
 
 

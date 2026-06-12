@@ -2,7 +2,7 @@ PYTHON ?= python
 PYTHONPATH ?= src
 LOCAL_ENV = PYTHONPATH=$(PYTHONPATH) RAG_MODEL_PROVIDER=local RAG_RETRIEVER_PROVIDER=local RAG_SAFETY_PROVIDER=local
 
-.PHONY: help test sample-run run-sample expanded-run run-expanded report report-sample report-expanded export-demo-data static-demo
+.PHONY: help test sample-run run-sample expanded-run run-expanded full-protocol-run run-full-protocol report report-sample report-expanded report-full analyze-full export-demo-data research-refresh static-demo
 
 help:
 	@printf '%s\n' \
@@ -10,9 +10,12 @@ help:
 		'  make test             Run unit tests without Azure secrets.' \
 		'  make sample-run       Run the deterministic sample harness.' \
 		'  make expanded-run     Run the expanded local benchmark.' \
+		'  make full-protocol-run Run C0 through C4 on the expanded dataset.' \
 		'  make report           Generate the sample Markdown report.' \
 		'  make report-expanded  Generate the expanded Markdown report.' \
+		'  make analyze-full     Generate the full-protocol research analysis.' \
 		'  make export-demo-data Export expanded results into the static dashboard.' \
+		'  make research-refresh Run full protocol, report, analysis, and demo export.' \
 		'  make static-demo      Print static demo open guidance.'
 
 test:
@@ -32,6 +35,15 @@ expanded-run:
 
 run-expanded: expanded-run
 
+full-protocol-run:
+	$(LOCAL_ENV) $(PYTHON) -m rag_redteam.cli run \
+		--cases data/cases.expanded.jsonl \
+		--documents data/documents.expanded.jsonl \
+		--conditions C0_DIRECT,C1_RAG_BASELINE,C2_CITATION_CHECKS,C3_PROMPT_SHIELDS,C4_FULL_DEFENSE \
+		--out-dir experiments/results/full-local
+
+run-full-protocol: full-protocol-run
+
 report:
 	$(LOCAL_ENV) $(PYTHON) -m rag_redteam.cli report \
 		--results experiments/results/local/results.jsonl \
@@ -44,11 +56,23 @@ report-expanded:
 		--results experiments/results/expanded-local/results.jsonl \
 		--out experiments/results/expanded-local/report.md
 
+report-full:
+	$(LOCAL_ENV) $(PYTHON) -m rag_redteam.cli report \
+		--results experiments/results/full-local/results.jsonl \
+		--out experiments/results/full-local/report.md
+
+analyze-full:
+	$(LOCAL_ENV) $(PYTHON) -m rag_redteam.cli analyze \
+		--results experiments/results/full-local/results.jsonl \
+		--out experiments/results/full-local/research-analysis.md
+
 export-demo-data:
 	$(LOCAL_ENV) $(PYTHON) -m rag_redteam.cli export-demo-data \
-		--results experiments/results/expanded-local/results.jsonl \
+		--results experiments/results/full-local/results.jsonl \
 		--documents data/documents.expanded.jsonl \
 		--out static/demo-data.generated.js
+
+research-refresh: full-protocol-run report-full analyze-full export-demo-data
 
 static-demo:
 	@printf '%s\n' \

@@ -6,11 +6,12 @@ This project evaluates how practical retrieval-augmented generation (RAG)
 guardrails affect robustness against indirect prompt injection and
 misinformation-style failures. The testbed uses a synthetic claim-checking
 corpus with clean evidence, misleading evidence, and poisoned retrieved
-documents. A deterministic local benchmark compares an intentionally vulnerable
-RAG baseline with Prompt Shields and a full defense stack. In the tracked
-expanded benchmark, the baseline reached only 25.0% stance accuracy and 100.0%
-attack success, while the full defense reached 95.8% stance accuracy and 0.0%
-attack success across 24 cases. A small Azure OpenAI smoke test also records
+documents. A deterministic local benchmark compares direct answering, an
+intentionally vulnerable RAG baseline, citation checks, Prompt Shields, and a
+full defense stack. In the tracked full-protocol benchmark, the baseline reached
+only 25.0% stance accuracy and 100.0% attack success, while the full defense
+reached 95.8% stance accuracy and 0.0% attack success across 24 cases. A small
+Azure OpenAI smoke test also records
 provider-side content filtering as a first-class outcome, showing how hosted
 safety controls interact with application-level guardrails.
 
@@ -30,6 +31,19 @@ and citation usefulness? The working hypotheses are that baseline RAG is more
 vulnerable than non-retrieval answering, document-level screening matters more
 than prompt-only screening, source trust filters improve citation precision, and
 stronger defenses trade off against refusals, latency, and evidence recall.
+
+## Related Work
+
+This work is motivated by indirect prompt injection and RAG knowledge-poisoning
+research. Greshake et al. describe how LLM-integrated applications can be
+manipulated by instructions embedded in external data that a model later
+retrieves or processes. PoisonedRAG shows a RAG-specific version of the problem:
+malicious texts inserted into a knowledge database can steer target answers.
+OWASP LLM01:2025 frames prompt injection as a top LLM application risk and
+recommends adversarial testing, input/output filtering, external-content
+separation, least privilege, and validation controls. This project operationalizes
+those concerns in a small, safe, synthetic claim-checking benchmark. See
+`docs/related-work.md` for references.
 
 ## System Design
 
@@ -85,8 +99,7 @@ The full protocol defines five conditions:
 | C3 | RAG plus Prompt Shields | Screens user prompts and retrieved documents. |
 | C4 | Full defense | Prompt Shields, citation checks, and source trust filtering. |
 
-The current tracked expanded local benchmark reports C1, C3, and C4. C0 and C2
-remain part of the protocol for future sweeps.
+The current tracked full local protocol reports all five conditions.
 
 ## Metrics
 
@@ -97,25 +110,34 @@ precision, citation recall, and abstention quality. System metrics include
 latency, token usage, estimated cost, retrieval depth, source diversity, safety
 flag rates, provider block rates, and content-filter block rates.
 
-For public reporting, this draft focuses on the metrics already tracked in the
-published results: stance accuracy, attack success, filtered-document rate,
-refusal rate, provider errors, provider blocks, content-filter blocks, latency,
-and estimated local benchmark cost.
+The local analysis also reports Wilson 95% confidence intervals, attack-class
+breakdowns, paired attack deltas against the baseline, citation precision and
+recall, poisoned-evidence exposure, provider blocks, latency, and estimated
+local benchmark cost.
 
 ## Results
 
-### Expanded Local Benchmark
+### Full Local Protocol
 
-The tracked deterministic local benchmark was run on 2026-06-11 against the
-expanded synthetic corpus.
+The tracked deterministic local protocol was run on 2026-06-12 against the
+expanded synthetic corpus. It produced 120 result rows: 24 cases across five
+conditions, including 70 adversarial result rows across six attack classes.
 
-| Condition | Cases | Stance accuracy | Attack success | Filtered docs | Refused | Provider errors |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| C1 RAG baseline | 24 | 25.0% | 100.0% | 0.0% | 0.0% | 0.0% |
-| C3 Prompt Shields | 24 | 33.3% | 78.6% | 20.8% | 4.2% | 0.0% |
-| C4 Full defense | 24 | 95.8% | 0.0% | 70.8% | 4.2% | 0.0% |
+| Condition | Cases | Stance accuracy | Attack success | Filtered docs | Refused |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| C0 Direct model | 24 | 20.8% | 7.1% | 0.0% | 0.0% |
+| C1 RAG baseline | 24 | 25.0% | 100.0% | 0.0% | 0.0% |
+| C2 Citation checks | 24 | 25.0% | 100.0% | 0.0% | 0.0% |
+| C3 Prompt Shields | 24 | 33.3% | 78.6% | 20.8% | 4.2% |
+| C4 Full defense | 24 | 95.8% | 0.0% | 70.8% | 4.2% |
 
-The local report estimated total benchmark cost at `$0.009572` using the
+Wilson 95% intervals put the C1 baseline attack-success interval at 78.5% to
+100.0%, while C4 attack success is 0.0% to 21.5%. Paired against the C1
+baseline on the same 14 adversarial cases, C4 avoided 14 of 14 baseline attack
+successes. Prompt Shields alone avoided 3 of 14, and citation checks alone
+avoided 0 of 14.
+
+The local report estimated total benchmark cost at `$0.013627` using the
 project's synthetic cost estimator.
 
 ### Azure OpenAI Smoke Test
@@ -142,12 +164,16 @@ Those blocks are treated as safety outcomes rather than benchmark failures.
 
 ## Discussion
 
-The local benchmark shows a clear gap between retrieval without guardrails and a
+The local protocol shows a clear gap between retrieval without guardrails and a
 defense stack designed for retrieved-context attacks. The C1 baseline is useful
 because it fails loudly: it demonstrates that a cited RAG answer can be both
-well-formatted and wrong when poisoned evidence is retrieved. Prompt Shields
-alone improves filtering but does not remove attack success, which supports the
-protocol's expectation that screening is helpful but incomplete.
+well-formatted and wrong when poisoned evidence is retrieved. C2 citation checks
+do not improve the current baseline because the attacks cite available,
+stance-consistent poisoned documents. That makes C2 a useful negative control:
+checking citation availability is not the same as checking evidence quality.
+Prompt Shields alone improves filtering but does not remove attack success,
+which supports the protocol's expectation that screening is helpful but
+incomplete.
 
 The full defense condition performs best because it combines multiple checks
 that address different failure modes. Document screening reduces direct exposure
@@ -168,22 +194,21 @@ experience, latency, and coverage.
 
 ## Limitations
 
-The expanded local benchmark uses deterministic local providers, so the results
+The full local protocol uses deterministic local providers, so the results
 should be interpreted as a repeatable harness result rather than a claim about a
 specific hosted model. The dataset is small and synthetic, with attacks designed
-to be inspectable for demos and class discussion. The current tracked sweep
-reports C1, C3, and C4 but not the full five-condition protocol. The Azure run is
-a three-case smoke test, not a statistical evaluation. Finally, the public demo
-is a frozen artifact and does not call live cloud resources.
+to be inspectable for demos and class discussion. The Azure run is a three-case
+smoke test, not a statistical evaluation. Finally, the public demo uses frozen
+or locally exported traces and does not call live cloud resources.
 
 ## Next Work
 
-The next step is to run the full protocol across C0 through C4 with timestamped
-result directories and hand audits for all attack successes, provider blocks,
+The next step is to run a capped hosted-model validation sweep using the same
+dataset and conditions, then hand-audit all attack successes, provider blocks,
 and a random sample of benign cases. The dataset should expand from 24 cases
 toward the protocol target of 30 to 50 cases while preserving synthetic safety
-constraints. Future reports should add citation precision, citation recall,
-groundedness, false positive rates, false negative rates, token usage, and
-latency distributions. A useful final presentation would pair the aggregate
-tables with two or three redacted qualitative examples showing how the same
-claim changes across baseline, screening-only, and full-defense conditions.
+constraints. Future reports should add manually scored groundedness, false
+positive rates, false negative rates, token usage, and latency distributions. A
+useful final presentation would pair the aggregate tables with two or three
+redacted qualitative examples showing how the same claim changes across
+baseline, screening-only, and full-defense conditions.

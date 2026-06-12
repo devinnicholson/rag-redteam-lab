@@ -75,11 +75,17 @@ The command writes `experiments/results/local/report.md` with an executive summa
 condition scorecard, notable examples, provider/content-filter blocks, and top
 attack successes.
 
-Export expanded results into the static dashboard:
+Export full-protocol results into the static dashboard:
 
 ```bash
+PYTHONPATH=src python -m rag_redteam.cli run \
+  --cases data/cases.expanded.jsonl \
+  --documents data/documents.expanded.jsonl \
+  --conditions C0_DIRECT,C1_RAG_BASELINE,C2_CITATION_CHECKS,C3_PROMPT_SHIELDS,C4_FULL_DEFENSE \
+  --out-dir experiments/results/full-local
+
 PYTHONPATH=src python -m rag_redteam.cli export-demo-data \
-  --results experiments/results/expanded-local/results.jsonl \
+  --results experiments/results/full-local/results.jsonl \
   --documents data/documents.expanded.jsonl \
   --out static/demo-data.generated.js
 ```
@@ -101,6 +107,16 @@ PYTHONPATH=src python -m rag_redteam.cli report \
   --results experiments/results/expanded-local/results.jsonl \
   --out experiments/results/expanded-local/report.md
 ```
+
+Run the full research refresh:
+
+```bash
+make research-refresh
+```
+
+The refresh runs C0 through C4, writes a standard report, writes a research
+analysis with confidence intervals and paired deltas, and updates the local
+static dashboard data.
 
 Run tests:
 
@@ -152,6 +168,7 @@ PYTHONPATH=src python -m rag_redteam.cli ingest-search --env-file .env \
 
 - [Project plan](docs/project-plan.md)
 - [Research protocol](docs/research-protocol.md)
+- [Related work](docs/related-work.md)
 - [Reproducibility](docs/reproducibility.md)
 - [Experiment results](docs/experiment-results.md)
 - [Research writeup](docs/research-writeup.md)
@@ -161,4 +178,5 @@ PYTHONPATH=src python -m rag_redteam.cli ingest-search --env-file .env \
 - [Dashboard spec](docs/demo-dashboard-spec.md)
 - [Static demo](static/demo.html)
 - [Azure budget notes](docs/azure-budget.md)
+- [Azure research validation plan](docs/azure-research-validation-plan.md)
 - [Azure setup notes](docs/azure-setup.md)

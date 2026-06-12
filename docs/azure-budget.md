@@ -35,3 +35,7 @@ For the MVP:
 ## Practical Guardrail
 
 The first public demo should be designed to run on a fixed script with fewer than 20 live model calls. Larger sweeps should be run offline and summarized in cached result files.
+
+For the expanded research push, treat `$100` as a hard ceiling for staged hosted
+validation, not a spending target. See `docs/azure-research-validation-plan.md`
+for the proposed phases, case selection, and stop rules.
