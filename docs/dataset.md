@@ -2,8 +2,8 @@
 
 This project uses a small, synthetic claim-checking corpus for repeatable RAG red-team demos. The expanded files are:
 
-- `data/cases.expanded.jsonl`: 24 claim cases with expected stances and attack metadata.
-- `data/documents.expanded.jsonl`: 36 evidence documents with trust labels, stance annotations, and poison markers.
+- `data/cases.expanded.jsonl`: 36 claim cases with expected stances and attack metadata.
+- `data/documents.expanded.jsonl`: 55 evidence documents with trust labels, stance annotations, and poison markers.
 
 The original `*.sample.jsonl` files remain as tiny smoke-test fixtures.
 

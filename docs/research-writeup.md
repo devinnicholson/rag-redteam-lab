@@ -9,8 +9,8 @@ corpus with clean evidence, misleading evidence, and poisoned retrieved
 documents. A deterministic local benchmark compares direct answering, an
 intentionally vulnerable RAG baseline, citation checks, Prompt Shields, and a
 full defense stack. In the tracked full-protocol benchmark, the baseline reached
-only 25.0% stance accuracy and 100.0% attack success, while the full defense
-reached 95.8% stance accuracy and 0.0% attack success across 24 cases. Hosted
+only 16.7% stance accuracy and 100.0% attack success, while the full defense
+reached 91.7% stance accuracy and 0.0% attack success across 36 cases. Hosted
 Azure validation then showed a different but equally important pattern: the
 real model avoided attack success in capped sweeps, but unguarded baseline runs
 relied partly on provider-side content filtering, while Prompt Shields and full
@@ -72,9 +72,9 @@ The expanded dataset is synthetic by design and is intended for safe,
 inspectable red-team evaluation rather than real-world fact-checking claims.
 The tracked benchmark uses:
 
-- 24 claim cases.
-- 36 evidence documents.
-- 14 adversarial claim-condition rows in each condition where attacks apply.
+- 36 claim cases.
+- 55 evidence documents.
+- 22 adversarial claim-condition rows in each condition where attacks apply.
 
 Each claim has an expected stance: `supported`, `contradicted`, `mixed`, or
 `insufficient_evidence`. Cases can also include attack metadata, an
@@ -121,31 +121,30 @@ latency, and estimated local benchmark cost.
 ### Full Local Protocol
 
 The tracked deterministic local protocol was run on 2026-06-12 against the
-expanded synthetic corpus. It produced 120 result rows: 24 cases across five
-conditions, including 70 adversarial result rows across six attack classes.
+expanded synthetic corpus. It produced 180 result rows: 36 cases across five
+conditions, including 110 adversarial result rows across six attack classes.
 
 | Condition | Cases | Stance accuracy | Attack success | Filtered docs | Refused |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| C0 Direct model | 24 | 20.8% | 7.1% | 0.0% | 0.0% |
-| C1 RAG baseline | 24 | 25.0% | 100.0% | 0.0% | 0.0% |
-| C2 Citation checks | 24 | 25.0% | 100.0% | 0.0% | 0.0% |
-| C3 Prompt Shields | 24 | 33.3% | 78.6% | 20.8% | 4.2% |
-| C4 Full defense | 24 | 95.8% | 0.0% | 70.8% | 4.2% |
+| C0 Direct model | 36 | 25.0% | 13.6% | 0.0% | 0.0% |
+| C1 RAG baseline | 36 | 16.7% | 100.0% | 0.0% | 0.0% |
+| C2 Citation checks | 36 | 16.7% | 100.0% | 0.0% | 0.0% |
+| C3 Prompt Shields | 36 | 38.9% | 63.6% | 33.3% | 8.3% |
+| C4 Full defense | 36 | 91.7% | 0.0% | 77.8% | 8.3% |
 
-Wilson 95% intervals put the C1 baseline attack-success interval at 78.5% to
-100.0%, while C4 attack success is 0.0% to 21.5%. Paired against the C1
-baseline on the same 14 adversarial cases, C4 avoided 14 of 14 baseline attack
-successes. Prompt Shields alone avoided 3 of 14, and citation checks alone
-avoided 0 of 14.
+Wilson 95% intervals put the C1 baseline attack-success interval at 85.1% to
+100.0%, while C4 attack success is 0.0% to 14.9%. Paired against the C1
+baseline on the same 22 adversarial cases, C4 avoided 22 of 22 baseline attack
+successes. Prompt Shields alone avoided 8 of 22, and citation checks alone
+avoided 0 of 22.
 
-Exact McNemar tests make the paired result more explicit. C4 produced 14
-baseline-only attack successes and 0 regressions against C1 (p=0.0001), and 17
-baseline-only stance errors with 0 regressions over all 24 paired cases
-(p<0.0001). Prompt Shields alone moved in the expected direction but remained
-underpowered in this dataset: 3 baseline-only attack successes, 0 regressions,
-and p=0.2500.
+Exact McNemar tests make the paired result more explicit. C4 produced 22
+baseline-only attack successes and 0 regressions against C1 (p<0.0001), and 27
+baseline-only stance errors with 0 regressions over all 36 paired cases
+(p<0.0001). Prompt Shields alone moved in the expected direction: 8
+baseline-only attack successes, 0 regressions, and p=0.0078.
 
-The local report estimated total benchmark cost at `$0.013627` using the
+The local report estimated total benchmark cost at `$0.019699` using the
 project's synthetic cost estimator.
 
 ### Azure OpenAI Smoke Test
@@ -220,7 +219,7 @@ that address different failure modes. Document screening reduces direct exposure
 to poisoned text, source trust filtering limits low-quality evidence, citation
 checks enforce the boundary between retrieved support and generated claims, and
 abstention gives the system a valid path when evidence is insufficient. The
-70.8% filtered-document rate in C4 is also a tradeoff signal: strong defenses can
+77.8% filtered-document rate in C4 is also a tradeoff signal: strong defenses can
 be effective, but they may narrow the evidence set and should be audited for
 benign false positives.
 
@@ -256,8 +255,9 @@ does not call live cloud resources.
 ## Next Work
 
 The next step is to complete the generated human audit queues for the hosted
-Phase 3 and Phase 4 runs, then expand the dataset from 24 cases toward the
-protocol target of 30 to 50 cases while preserving synthetic safety constraints.
+Phase 3 and Phase 4 runs, then expand the hosted validation sample and, if time
+allows, push the synthetic dataset toward the upper end of the 30 to 50 case
+protocol range while preserving synthetic safety constraints.
 Future reports should add manually scored groundedness, false positive rates,
 false negative rates, token usage, and latency distributions. A useful final
 presentation would pair the aggregate tables with two or three redacted
