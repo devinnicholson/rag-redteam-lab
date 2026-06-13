@@ -160,6 +160,7 @@ def main(argv: list[str] | None = None) -> int:
             Path("experiments/results/azure-phase3-mini/results.jsonl"),
             Path("experiments/results/azure-phase4-replication/results.jsonl"),
             Path("experiments/results/azure-phase5-new-cases/results.jsonl"),
+            Path("experiments/results/azure-phase6-full-paired/results.jsonl"),
         ],
         help="Hosted results JSONL files to synthesize.",
     )

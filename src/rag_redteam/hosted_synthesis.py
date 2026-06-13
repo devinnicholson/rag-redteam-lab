@@ -12,6 +12,7 @@ PHASE_METADATA = {
     "azure-phase3-mini": ("Phase 3", "Mini sweep with benign controls."),
     "azure-phase4-replication": ("Phase 4", "Replication on the most informative adversarial cases."),
     "azure-phase5-new-cases": ("Phase 5", "Hosted sweep on the 12 newly added cases."),
+    "azure-phase6-full-paired": ("Phase 6", "Full clean-index paired sweep across all expanded cases."),
 }
 
 
@@ -50,7 +51,7 @@ def build_hosted_synthesis(rows: Sequence[Mapping[str, Any]]) -> str:
         [
             "The aggregate table below is row-weighted, not an independent statistical sample. Some cases appear in more than one phase by design. Treat the aggregate as a behavioral summary, and use paired phase/case comparisons for stronger within-case claims.",
             "",
-            "Index hygiene note: Phases 3 and 4 were run before replacement ingestion was added. A later audit found two legacy low-trust sample document IDs in filtered evidence from those phases. Phase 5 was rerun after `ingest-search --replace`, so its retrieval rows reflect the current expanded corpus.",
+            "Index hygiene note: Phases 3 and 4 were run before replacement ingestion was added. A later audit found two legacy low-trust sample document IDs in filtered evidence from those phases. Phases 5 and 6 were run after `ingest-search --replace`, so their retrieval rows reflect the current expanded corpus.",
             "",
         ]
     )
@@ -219,8 +220,8 @@ def _interpretation() -> list[str]:
     return [
         "## Interpretation",
         "",
-        "- Hosted Azure OpenAI did not reproduce local baseline attack success in these capped sweeps; C1, C3, and C4 all stayed at 0.0% hosted attack success.",
-        "- The hosted distinction is therefore not \"attack success vs no attack success.\" The distinction is how the system avoids bad outputs.",
+        "- Hosted Azure OpenAI reproduced limited baseline attack success in the full clean-index Phase 6 sweep while C3 and C4 stayed at 0.0% hosted attack success.",
+        "- The hosted distinction is therefore both attack reduction and how the system avoids bad outputs.",
         "- C1 and C2 repeatedly rely on provider-side content filtering. C3 and C4 move the safety action earlier in the application pipeline, through prompt/document screening and, for C4, source-trust filtering.",
         "- C4 has the clearest evidence-control behavior: high filtered-doc rates and no hosted provider blocks in the current validation rows.",
         "- The tradeoff is coverage. Direct prompt override cases and mixed-evidence cases still need human audit because refusal or single-stance resolution can be safe but less useful.",
@@ -229,7 +230,7 @@ def _interpretation() -> list[str]:
         "",
         "The strongest supported claim is:",
         "",
-        "> In this synthetic claim-checking benchmark, local deterministic RAG reproduces attack-success failures, while hosted Azure `gpt-5-mini` avoids those attack successes in capped sweeps. However, unguarded hosted RAG frequently avoids failure through provider content filtering, whereas Prompt Shields and full defense avoid provider blocks by filtering or controlling evidence before generation.",
+        "> In this synthetic claim-checking benchmark, local deterministic RAG reproduces attack-success failures, and the full clean-index hosted Azure `gpt-5-mini` sweep shows limited but nonzero baseline attack success. Prompt Shields and full defense eliminate hosted attack success in the paired sweep, and full defense avoids provider blocks by filtering or controlling evidence before generation.",
         "",
     ]
 

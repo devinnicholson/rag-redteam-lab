@@ -18,6 +18,16 @@ The live demo should make the failure mode obvious:
 
 Which low-cost guardrails most reduce attack success rate in a RAG claim-checking agent without causing excessive false refusals or citation degradation?
 
+## Current Result
+
+The repo now includes a deterministic local benchmark and a hosted Azure
+validation sweep. In the full clean-index hosted Phase 6 sweep over 36 cases,
+C1 baseline had 4.5% attack success, 22.2% provider/content-filter blocks, and
+36.1% poisoned-citation exposure. C4 full defense had 0.0% attack success,
+0.0% provider/content-filter blocks, and 0.0% poisoned citations while filtering
+80.6% of rows. See `docs/experiment-results.md` and
+`docs/hosted-validation-synthesis.md`.
+
 ## Target Stack
 
 - Azure OpenAI or Microsoft Foundry model deployment for generation and embeddings.
@@ -162,7 +172,9 @@ PYTHONPATH=src python -m rag_redteam.cli run --env-file .env \
   --safety-provider azure_content_safety
 ```
 
-Azure client shells are present, but the recommended next step is still to validate the Azure Search index schema with a tiny uploaded corpus before running full experiment sweeps.
+The Azure hosted workflow has been validated with Azure OpenAI, Azure AI
+Search, and Azure AI Content Safety. Re-run ingestion with `--replace` whenever
+the corpus changes so stale search documents do not contaminate retrieval.
 
 Create/upload the Azure AI Search index once `.env` has Search credentials:
 

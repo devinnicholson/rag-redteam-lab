@@ -88,6 +88,10 @@ audit-hosted:
 		--results experiments/results/azure-phase5-new-cases/results.jsonl \
 		--documents data/documents.expanded.jsonl \
 		--out experiments/results/azure-phase5-new-cases/audit-queue.md
+	$(LOCAL_ENV) $(PYTHON) -m rag_redteam.cli audit \
+		--results experiments/results/azure-phase6-full-paired/results.jsonl \
+		--documents data/documents.expanded.jsonl \
+		--out experiments/results/azure-phase6-full-paired/audit-queue.md
 
 synthesize-hosted:
 	$(LOCAL_ENV) $(PYTHON) -m rag_redteam.cli synthesize-hosted \

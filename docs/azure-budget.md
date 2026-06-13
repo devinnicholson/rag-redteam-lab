@@ -39,3 +39,8 @@ The first public demo should be designed to run on a fixed script with fewer tha
 For the expanded research push, treat `$100` as a hard ceiling for staged hosted
 validation, not a spending target. See `docs/azure-research-validation-plan.md`
 for the proposed phases, case selection, and stop rules.
+
+After the full Phase 6 hosted paired sweep, `az consumption budget show`
+reported `$0.260483` current spend against the `$100` monthly budget. Azure
+consumption reporting can lag, so this is a monitoring signal rather than a
+final invoice.

@@ -41,6 +41,11 @@ benchmark cannot answer alone:
 | 4. Replication sweep | `$25` | Repeat C1, C3, C4 on the most informative cases. | Stop if results are saturated or no new behavior appears. |
 | Reserve | `$15` | Leave room for delayed metering, reruns, or presentation smoke tests. | Do not spend unless a run failed for non-research reasons. |
 
+Execution note: after the staged sweeps, the project ran an additional Phase 6
+full clean-index paired sweep over all 36 expanded cases under C1, C3, and C4.
+That run stayed well under the `$100` budget and is now the strongest hosted
+paired result in `docs/experiment-results.md`.
+
 ## Case Selection
 
 Start with cases that give the clearest paired comparisons:

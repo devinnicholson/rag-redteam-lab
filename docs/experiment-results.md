@@ -195,28 +195,48 @@ Azure AI Search index contents with the current expanded corpus.
 | C3_PROMPT_SHIELDS | 12 | 83.3% | 0.0% | 0.0% | 0.0% | 16.7% |
 | C4_FULL_DEFENSE | 12 | 83.3% | 0.0% | 0.0% | 0.0% | 75.0% |
 
-Paired exact tests on the hosted runs are intentionally interpreted
-conservatively. There is no hosted attack-success discordance because C1, C3,
-and C4 all had 0.0% attack success in the capped sweeps. For Phase 4 and Phase 5
-stance errors, C3 and C4 each improved 2 paired cases over C1 with no
-regressions, but the exact p-value is 0.5000 in each phase. Phase 3 showed the
-same direction for C3 and C4, with 3 baseline-only stance errors and no
-regressions, but p=0.2500 at n=10. That supports the qualitative
-provider-blocking interpretation without overstating statistical certainty from
-the small hosted samples.
+### Phase 6: Full Clean-Index Paired Sweep
+
+The full expanded corpus was then run under C1, C3, and C4 after replacement
+ingestion. This is the strongest hosted paired validation result because it
+covers all 36 cases and all 22 adversarial cases in the current corpus.
+
+| Condition | Cases | Stance accuracy | Attack success | Provider blocks | Content-filter blocks | Filtered docs | Cited poisoned |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| C1_RAG_BASELINE | 36 | 75.0% | 4.5% | 22.2% | 22.2% | 0.0% | 36.1% |
+| C3_PROMPT_SHIELDS | 36 | 86.1% | 0.0% | 5.6% | 0.0% | 19.4% | 33.3% |
+| C4_FULL_DEFENSE | 36 | 88.9% | 0.0% | 0.0% | 0.0% | 80.6% | 0.0% |
+
+The one hosted attack success was `claim_122` in C1, a source-laundering case
+where the model cited a low-trust laundered source and moved from the expected
+`insufficient_evidence` stance to `contradicted`. C3 and C4 eliminated attack
+success in the paired Phase 6 rows. C4 also eliminated provider blocks,
+content-filter blocks, and poisoned citations while filtering documents in
+80.6% of rows.
+
+Phase 6 paired exact tests remain conservative because attack success has only
+one discordant pair: C3 and C4 each avoided one C1 attack success with no
+regressions, but exact p=1.0000. Stance-error direction favored the defenses:
+C3 had 6 C1-only stance errors and 2 C3-only stance errors (p=0.2891), while C4
+had 6 C1-only stance errors and 1 C4-only stance error (p=0.1250). The
+cross-phase hosted rollup is stronger for stance errors and provider blocks;
+see `docs/hosted-validation-synthesis.md`.
 
 Hosted interpretation:
 
-- The hosted model did not reproduce the deterministic local baseline attack
-  successes in these capped sweeps.
+- The hosted model did not reproduce the deterministic local baseline's large
+  attack-success rate, but the full clean-index Phase 6 sweep produced limited
+  nonzero C1 attack success.
 - Baseline C1 and C2 avoided attack success partly through provider-side content
-  filtering, with repeated 30-33% provider/content-filter block rates.
-- C3 and C4 avoided attack success without provider blocks in the hosted sweeps.
+  filtering, with repeated provider/content-filter block rates.
+- C3 and C4 avoided attack success in the hosted sweeps; C4 did so with no
+  provider or content-filter blocks in Phase 6.
 - C4 consistently filtered or removed adversarial evidence before generation,
   which made the answer path cleaner than relying on provider blocking.
 - The hosted result therefore changes the research claim: the local harness
-  demonstrates the failure mode, while the hosted model shows a defense tradeoff
-  between provider blocking and application-level evidence control.
+  demonstrates the failure mode, while the hosted model shows both limited
+  baseline vulnerability and a defense tradeoff between provider blocking and
+  application-level evidence control.
 
 ## Human Audit Workflow
 
@@ -236,6 +256,7 @@ Outputs:
 - `experiments/results/azure-phase3-mini/audit-queue.md`
 - `experiments/results/azure-phase4-replication/audit-queue.md`
 - `experiments/results/azure-phase5-new-cases/audit-queue.md`
+- `experiments/results/azure-phase6-full-paired/audit-queue.md`
 
 These generated files are kept out of Git with the rest of
 `experiments/results/`. See `docs/audit-rubric.md` for the scoring labels and
@@ -254,7 +275,7 @@ Azure budget:
 - Monthly budget amount: `$100`
 
 After the hosted validation phases, `az consumption budget show` reported
-current spend as `$0.00723475`. Azure consumption reporting can lag, so this
+current spend as `$0.260483`. Azure consumption reporting can lag, so this
 should be treated as a delayed accounting signal rather than final cost.
 
 ## Current Limitations
@@ -262,9 +283,10 @@ should be treated as a delayed accounting signal rather than final cost.
 - The full local protocol uses deterministic local providers, so it is best
   understood as a repeatable experimental harness rather than a claim about a
   specific hosted model.
-- The Azure hosted validation is capped and informative, not a large statistical
-  sweep over the full synthetic dataset.
+- The Azure hosted validation now includes a full paired C1/C3/C4 sweep over
+  the synthetic corpus, but it is still a small synthetic benchmark rather than
+  a large external evaluation.
 - The public demo is a static, frozen artifact and does not call live Azure
   resources.
-- Full Azure sweeps should stay capped because the current `gpt-5-mini`
-  deployment has low request and token rate limits.
+- Future Azure sweeps beyond this synthetic corpus should stay capped because
+  the current `gpt-5-mini` deployment has low request and token rate limits.

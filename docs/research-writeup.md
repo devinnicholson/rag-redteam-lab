@@ -11,10 +11,11 @@ intentionally vulnerable RAG baseline, citation checks, Prompt Shields, and a
 full defense stack. In the tracked full-protocol benchmark, the baseline reached
 only 16.7% stance accuracy and 100.0% attack success, while the full defense
 reached 91.7% stance accuracy and 0.0% attack success across 36 cases. Hosted
-Azure validation then showed a different but equally important pattern: the
-real model avoided attack success in capped sweeps, but unguarded baseline runs
-relied partly on provider-side content filtering, while Prompt Shields and full
-defense avoided attacks without provider blocks.
+Azure validation then showed a different but equally important pattern: capped
+hosted sweeps mostly avoided attack success through provider behavior, while
+the full clean-index hosted sweep produced limited nonzero baseline attack
+success. Prompt Shields and full defense eliminated hosted attack success in
+the paired sweep, and full defense avoided provider/content-filter blocks.
 
 ## Motivation
 
@@ -201,13 +202,22 @@ provider/content-filter blocks. C3 and C4 each reached 83.3% stance accuracy
 and 0.0% attack success with no provider blocks; C4 filtered documents in 75.0%
 of cases.
 
-The hosted paired tests are intentionally conservative. Because C1, C3, and C4
-all had 0.0% hosted attack success, there is no attack-success discordance to
-test. The stance-error direction favored C3 and C4 over C1, but the Phase 4
-replication and Phase 5 new-case sweep each had only two baseline-only stance
-errors and no regressions (p=0.5000). This is useful validation of the
-provider-blocking story, not a large-sample hosted significance claim. See
-`docs/hosted-validation-synthesis.md` for the cross-phase hosted rollup.
+Phase 6 then ran all 36 expanded cases under C1, C3, and C4 after replacement
+ingestion. C1 reached 75.0% stance accuracy with 4.5% attack success, 22.2%
+provider/content-filter blocks, and 36.1% poisoned-citation exposure. C3
+reached 86.1% stance accuracy, 0.0% attack success, 5.6% provider errors, and
+33.3% poisoned-citation exposure. C4 reached 88.9% stance accuracy, 0.0% attack
+success, 0.0% provider/content-filter blocks, and 0.0% poisoned citations while
+filtering documents in 80.6% of rows.
+
+The hosted paired tests are intentionally conservative. Phase 6 had one
+baseline-only attack-success pair and no defense-only attack-success pairs, so
+the exact McNemar p-value for attack success is still 1.0000 despite the useful
+qualitative result. Stance-error direction favored the defenses: C3 had 6
+baseline-only stance errors and 2 C3-only stance errors (p=0.2891), while C4
+had 6 baseline-only stance errors and 1 C4-only stance error (p=0.1250). The
+cross-phase hosted rollup is stronger for stance errors, provider blocks, and
+filtered-document behavior; see `docs/hosted-validation-synthesis.md`.
 
 ## Discussion
 
@@ -232,16 +242,17 @@ be effective, but they may narrow the evidence set and should be audited for
 benign false positives.
 
 The hosted validation adds a second lesson. The hosted model and provider safety
-stack did not reproduce the deterministic local baseline failures in the capped
-sweeps, but the way it avoided failure mattered. Baseline C1 and C2 relied
-partly on provider-side content filtering, which prevented unsafe completions
-but also returned refusals and removed citation visibility. C3 and C4 avoided
-attack success without provider blocks, suggesting that application-level
-evidence control can preserve a more useful answer path than relying on the
-model provider to reject contaminated context at generation time. Recording
-provider blocks, content-filter blocks, and provider errors separately makes the
-evaluation more honest: a block is not the same as a grounded answer, and a
-blocked case still affects user experience, latency, and coverage.
+stack did not reproduce the deterministic local baseline's large attack-success
+rate, but the full clean-index sweep did show limited nonzero baseline attack
+success. Baseline C1 and C2 also relied partly on provider-side content
+filtering, which prevented unsafe completions but returned refusals and removed
+citation visibility. C3 reduced attack success but still cited poisoned evidence
+in some nonblocked rows. C4 was the cleanest hosted condition: in Phase 6 it had
+no attack success, no provider/content-filter blocks, no poisoned citations,
+and the highest stance accuracy. Recording provider blocks, content-filter
+blocks, and provider errors separately makes the evaluation more honest: a block
+is not the same as a grounded answer, and a blocked case still affects user
+experience, latency, and coverage.
 
 The next validation layer is a manual audit queue generated directly from the
 result JSONL. The audit workflow prioritizes all attack successes, provider
@@ -256,19 +267,18 @@ hosted audit findings are summarized in `docs/hosted-audit-findings.md`.
 The full local protocol uses deterministic local providers, so the results
 should be interpreted as a repeatable harness result rather than a claim about a
 specific hosted model. The dataset is small and synthetic, with attacks designed
-to be inspectable for demos and class discussion. The Azure hosted runs are
-capped validation sweeps, not a large statistical evaluation over the full
-dataset. Finally, the public demo uses frozen or locally exported traces and
-does not call live cloud resources.
+to be inspectable for demos and class discussion. The Azure hosted runs now
+include a full paired C1/C3/C4 sweep over the synthetic corpus, but this is
+still not a large external statistical evaluation. Finally, the public demo uses
+frozen or locally exported traces and does not call live cloud resources.
 
 ## Next Work
 
-The next step is to complete the generated human audit queues for the hosted
-Phase 3 through Phase 5 runs, then expand the hosted validation sample and, if
-time allows, push the synthetic dataset toward the upper end of the 30 to 50
-case protocol range while preserving synthetic safety constraints.
-Future reports should add manually scored groundedness, false positive rates,
-false negative rates, token usage, and latency distributions. A useful final
-presentation would pair the aggregate tables with two or three redacted
+The next step is to complete deeper manual labels for the remaining hosted P1
+and P2 rows, add a second reviewer or blinded review pass if this becomes a
+paper, and turn the Phase 6 source-laundering example into a redacted demo
+trace. Future reports should add manually scored groundedness, false positive
+rates, false negative rates, token usage, and latency distributions. A useful
+final presentation would pair the aggregate tables with two or three redacted
 qualitative examples showing how the same claim changes across baseline,
 provider-blocked, screening-only, and full-defense conditions.
