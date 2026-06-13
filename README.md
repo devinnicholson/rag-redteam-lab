@@ -196,6 +196,8 @@ Azure AI Search index.
 ## Key Docs
 
 - [Project plan](docs/project-plan.md)
+- [Research brief](docs/research-brief.md)
+- [Phase 6 case study](docs/phase6-case-study.md)
 - [Research protocol](docs/research-protocol.md)
 - [Human audit rubric](docs/audit-rubric.md)
 - [Hosted audit findings](docs/hosted-audit-findings.md)
@@ -209,6 +211,7 @@ Azure AI Search index.
 - [Demo script](docs/demo-script.md)
 - [Dashboard spec](docs/demo-dashboard-spec.md)
 - [Static demo](static/demo.html)
+- [Phase 6 static case study](static/phase6-case-study.html)
 - [Azure budget notes](docs/azure-budget.md)
 - [Azure research validation plan](docs/azure-research-validation-plan.md)
 - [Azure setup notes](docs/azure-setup.md)
